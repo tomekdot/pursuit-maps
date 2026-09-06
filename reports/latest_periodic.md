@@ -1,6 +1,6 @@
-# 🌙 Weekly Pursuit Maps Report — 2026-08-30
+# 🌙 Weekly Pursuit Maps Report — 2026-09-06
 
-_Generated 2026-08-30 11:20 UTC · Moon phase: **Full Moon** · Reports every 4 moon phases (~weekly)_
+_Generated 2026-09-06 10:19 UTC · Moon phase: **Last Quarter** · Reports every 4 moon phases (~weekly)_
 
 ## 📊 Snapshot
 
@@ -8,38 +8,38 @@ _Generated 2026-08-30 11:20 UTC · Moon phase: **Full Moon** · Reports every 4 
 - Maps with a 5-Star rating: **262**
 - Maps with a YES/NO rating: **52**
 - Total YES/NO votes cast: **13,524**
-- Total 5-Star votes cast: **26,416**
-- Average 5-Star rating: **3.68/5**
+- Total 5-Star votes cast: **26,431**
+- Average 5-Star rating: **3.67/5**
 - Average YES/NO rating: **3.01/5**
-- Vote-history snapshots on file: **52**
+- Vote-history snapshots on file: **60**
 
 ## 🏆 Best Maps (by 5-Star, min. 20 votes)
 
 | # | Map | 5★ Avg | Votes | YN |
 |---|-----|--------|-------|----|
 | 1 | Pursuit - Surrounded | 4.2/5 | 42 | — |
-| 2 | Pursuit - The Crazy Rampage! | 4.1/5 | 79 | — |
+| 2 | Pursuit - The Crazy Rampage! | 4.1/5 | 80 | — |
 | 3 | Pursuit - Homelo | 4.1/5 | 26 | 2.2/5 |
 | 4 | Pursuit - BlockFort | 4.0/5 | 80 | 3.7/5 |
-| 5 | Pursuit - Pursuit Party #02 | 4.0/5 | 73 | 2.8/5 |
-| 6 | Pursuit - On The Move! | 3.9/5 | 750 | — |
-| 7 | Pursuit - Scadroy Town | 3.9/5 | 672 | 3.8/5 |
-| 8 | Pursuit - The Not So Crazy Rampage! | 3.9/5 | 584 | — |
-| 9 | Pursuit - Turn Around | 3.9/5 | 133 | 3.5/5 |
-| 10 | Goal Hunt - Merwood Lagoon | 3.9/5 | 123 | 2.9/5 |
+| 5 | Pursuit - On The Move! | 3.9/5 | 750 | — |
+| 6 | Pursuit - Scadroy Town | 3.9/5 | 672 | 3.8/5 |
+| 7 | Pursuit - The Not So Crazy Rampage! | 3.9/5 | 584 | — |
+| 8 | Pursuit - Turn Around | 3.9/5 | 133 | 3.5/5 |
+| 9 | Goal Hunt - Merwood Lagoon | 3.9/5 | 123 | 2.9/5 |
+| 10 | Pursuit - Valley Arena | 3.9/5 | 94 | — |
 
 ## 🔥 Most Popular (by 5-Star vote count)
 
 | # | Map | 5★ Votes | 5★ Avg |
 |---|-----|----------|--------|
-| 1 | Pursuit - Very Small Arena | 896 | 3.5/5 |
+| 1 | Pursuit - Very Small Arena | 897 | 3.5/5 |
 | 2 | Pursuit - Red Box 2 | 879 | 3.7/5 |
 | 3 | Pursuit - Airport v2 | 874 | 3.7/5 |
 | 4 | Pursuit - I Really Don't Know! | 793 | 3.4/5 |
 | 5 | Pursuit - Goats Will Fly! | 788 | 3.6/5 |
 | 6 | Pursuit - Sayonara Chloe | 759 | 3.5/5 |
 | 7 | Pursuit - On The Move! | 750 | 3.9/5 |
-| 8 | Pursuit - Bugslide Heaven | 735 | 3.4/5 |
+| 8 | Pursuit - Bugslide Heaven | 736 | 3.4/5 |
 | 9 | Pursuit - Block Fort Canyon | 733 | 3.8/5 |
 | 10 | Pursuit - Volley | 718 | 3.5/5 |
 
@@ -66,9 +66,7 @@ _We don't have raw play logs, so 'commonly played' is inferred from vote activit
 
 | # | Map | 5★ Total | YN Votes | Recent vote growth |
 |---|-----|----------|----------|--------------------|
-| 1 | Pursuit - I Really Don't Know! | 793 | 233 | +2 |
-| 2 | M a n i a p a r k  b y  z i y x | 556 | 40 | +1 |
-| 3 | Pursuit - BaseValley! | 87 | 15 | +1 |
+| 1 | G a y R o u g h !  b y  z i y x | 59 | 88 | +1 |
 
 ## 🌍 Maps by Environment
 
@@ -111,13 +109,13 @@ piotrunio                ███░░░░░░░░░░░░░░░�
 2.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2
 3.0                      ████░░░░░░░░░░░░░░░░░░░░░░░░ 17
 3.5                      ████████████████████████████ 132
-4.0                      █████████████████████░░░░░░░ 99
-4.5                      ██░░░░░░░░░░░░░░░░░░░░░░░░░░ 8
-5.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2
+4.0                      ██████████████████████░░░░░░ 102
+4.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 6
+5.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1
 
 ## 📈 How Ratings Changed Over Time
 
-_Comparing first snapshot (2026-05-28T18:05:19Z) with latest (2026-08-30 10:11 UTC)._
+_Comparing first snapshot (2026-05-28T18:05:19Z) with latest (2026-09-06 09:03 UTC)._
 
 **▲ Most improved**
 
@@ -134,13 +132,13 @@ _Comparing first snapshot (2026-05-28T18:05:19Z) with latest (2026-08-30 10:11 U
 | 1 | Pursuit - snail race | 4.6/5→3.9/5 | 4.6/5→— |
 | 2 | Pursuit - The Sun | 4.4/5→3.8/5 | 4.4/5→— |
 | 3 | Pursuit - IslandCar Vs BayCar | 4.4/5→3.8/5 | 4.4/5→— |
-| 4 | Pursuit - The Mall &#039;&#039;&#039;&#039; | 5.0/5→4.8/5 | 5.0/5→— |
-| 5 | GHC2! #5 Valley A08 but with more A08 | 4.1/5→3.5/5 | 4.1/5→— |
-| 6 | Pursuit - 6^3 | 4.0/5→3.4/5 | 4.0/5→— |
-| 7 | GHC2! #11 Cold Heights | 4.5/5→4.2/5 | 4.5/5→— |
-| 8 | Goal Hunt - map name | 4.1/5→3.7/5 | 4.1/5→— |
-| 9 | GHC2! #16 Who needs space anyway 4!!! | 3.4/5→2.7/5 | 3.4/5→— |
-| 10 | Goal Hunt Christmas #20 &quot;Another dirt m | 4.3/5→4.1/5 | 4.3/5→— |
+| 4 | GHC2! #5 Valley A08 but with more A08 | 4.1/5→3.4/5 | 4.1/5→— |
+| 5 | Pursuit - The Mall &#039;&#039;&#039;&#039; | 5.0/5→4.8/5 | 5.0/5→— |
+| 6 | GHC2! #6 Jolly Ravine | 4.5/5→4.1/5 | 4.5/5→— |
+| 7 | Pursuit - 6^3 | 4.0/5→3.4/5 | 4.0/5→— |
+| 8 | GHC2! #11 Cold Heights | 4.5/5→4.2/5 | 4.5/5→— |
+| 9 | Goal Hunt - map name | 4.1/5→3.7/5 | 4.1/5→— |
+| 10 | GHC2! #16 Who needs space anyway 4!!! | 3.4/5→2.7/5 | 3.4/5→— |
 
 ## 🆕 New Since Last Report
 
