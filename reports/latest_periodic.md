@@ -1,6 +1,6 @@
-# 🌙 Weekly Pursuit Maps Report — 2026-09-20
+# 🌙 Weekly Pursuit Maps Report — 2026-09-27
 
-_Generated 2026-09-20 10:42 UTC · Moon phase: **First Quarter** · Reports every 4 moon phases (~weekly)_
+_Generated 2026-09-27 11:28 UTC · Moon phase: **Full Moon** · Reports every 4 moon phases (~weekly)_
 
 ## 📊 Snapshot
 
@@ -8,10 +8,10 @@ _Generated 2026-09-20 10:42 UTC · Moon phase: **First Quarter** · Reports ever
 - Maps with a 5-Star rating: **263**
 - Maps with a YES/NO rating: **52**
 - Total YES/NO votes cast: **13,524**
-- Total 5-Star votes cast: **26,478**
-- Average 5-Star rating: **3.67/5**
+- Total 5-Star votes cast: **26,490**
+- Average 5-Star rating: **3.68/5**
 - Average YES/NO rating: **3.01/5**
-- Vote-history snapshots on file: **74**
+- Vote-history snapshots on file: **82**
 
 ## 🏆 Best Maps (by 5-Star, min. 20 votes)
 
@@ -19,8 +19,8 @@ _Generated 2026-09-20 10:42 UTC · Moon phase: **First Quarter** · Reports ever
 |---|-----|--------|-------|----|
 | 1 | Pursuit - Surrounded | 4.2/5 | 42 | — |
 | 2 | Pursuit - Homelo | 4.1/5 | 26 | 2.2/5 |
-| 3 | Pursuit - The Crazy Rampage! | 4.0/5 | 82 | — |
-| 4 | Pursuit - BlockFort | 4.0/5 | 82 | 3.7/5 |
+| 3 | Pursuit - BlockFort | 4.0/5 | 84 | 3.7/5 |
+| 4 | Pursuit - The Crazy Rampage! | 4.0/5 | 82 | — |
 | 5 | Pursuit - On The Move! | 3.9/5 | 751 | — |
 | 6 | Pursuit - Scadroy Town | 3.9/5 | 672 | 3.8/5 |
 | 7 | Pursuit - The Not So Crazy Rampage! | 3.9/5 | 584 | — |
@@ -64,10 +64,7 @@ _We don't have raw play logs, so 'commonly played' is inferred from vote activit
 
 **biggest vote growth since previous snapshot (proxy for 'actively played/rated')**
 
-| # | Map | 5★ Total | YN Votes | Recent vote growth |
-|---|-----|----------|----------|--------------------|
-| 1 | Pursuit - The Crazy Rampage! | 82 | 0 | +2 |
-| 2 | G a y R o u g h !  b y  z i y x | 60 | 88 | +1 |
+_No vote growth detected yet between snapshots. This section fills in once history accumulates._
 
 ## 🌍 Maps by Environment
 
@@ -104,19 +101,19 @@ piotrunio                ███░░░░░░░░░░░░░░░�
 
 0.0                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
 0.5                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
-1.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1
+1.0                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
 1.5                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
 2.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1
-2.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2
+2.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 3
 3.0                      ████░░░░░░░░░░░░░░░░░░░░░░░░ 17
-3.5                      ████████████████████████████ 132
-4.0                      ██████████████████████░░░░░░ 102
-4.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 7
+3.5                      ████████████████████████████ 131
+4.0                      ██████████████████████░░░░░░ 105
+4.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 5
 5.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1
 
 ## 📈 How Ratings Changed Over Time
 
-_Comparing first snapshot (2026-05-28T18:05:19Z) with latest (2026-09-20 09:31 UTC)._
+_Comparing first snapshot (2026-05-28T18:05:19Z) with latest (2026-09-27 10:17 UTC)._
 
 **▲ Most improved**
 
@@ -131,15 +128,15 @@ _Comparing first snapshot (2026-05-28T18:05:19Z) with latest (2026-09-20 09:31 U
 | # | Map | 5★ before→after | YN before→after |
 |---|-----|-----------------|-----------------|
 | 1 | Pursuit - The Mall &#039;&#039;&#039;&#039; | 5.0/5→4.3/5 | 5.0/5→— |
-| 2 | Pursuit - snail race | 4.6/5→3.9/5 | 4.6/5→— |
+| 2 | Pursuit - snail race | 4.6/5→3.8/5 | 4.6/5→— |
 | 3 | Pursuit - The Sun | 4.4/5→3.8/5 | 4.4/5→— |
 | 4 | Pursuit - IslandCar Vs BayCar | 4.4/5→3.8/5 | 4.4/5→— |
 | 5 | GHC2! #5 Valley A08 but with more A08 | 4.1/5→3.4/5 | 4.1/5→— |
 | 6 | GHC2! #6 Jolly Ravine | 4.5/5→4.1/5 | 4.5/5→— |
-| 7 | Pursuit - 6^3 | 4.0/5→3.4/5 | 4.0/5→— |
-| 8 | GHC2! #11 Cold Heights | 4.5/5→4.2/5 | 4.5/5→— |
-| 9 | GHC2! #16 Who needs space anyway 4!!! | 3.4/5→2.7/5 | 3.4/5→— |
-| 10 | Goal Hunt Christmas #20 &quot;Another dirt m | 4.3/5→4.1/5 | 4.3/5→— |
+| 7 | L o b o  b y  K i K i 1 1 3 | 4.4/5→4.0/5 | 4.4/5→— |
+| 8 | Pursuit - 6^3 | 4.0/5→3.4/5 | 4.0/5→— |
+| 9 | GHC2! #11 Cold Heights | 4.5/5→4.2/5 | 4.5/5→— |
+| 10 | GHC2! #16 Who needs space anyway 4!!! | 3.4/5→2.7/5 | 3.4/5→— |
 
 ## 🆕 New Since Last Report
 
