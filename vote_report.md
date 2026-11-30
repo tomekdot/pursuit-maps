@@ -1,20 +1,28 @@
-# Vote Report - 2026-11-29 13:53 UTC
+# Vote Report - 2026-11-30 16:24 UTC
 
-Generated: 2026-11-29 13:53 UTC | Previous: 2026-11-28 13:46 UTC
+Generated: 2026-11-30 16:24 UTC | Previous: 2026-11-29T15:07:49Z
 
 ## Summary
 
 - Total maps: 268
-- Maps with rating changes: 1
-- Ratings risen: 1
-- Ratings fallen: 0
+- Maps with rating changes: 4
+- Ratings risen: 2
+- Ratings fallen: 2
 - New maps: 0
 
 ## Ratings Risen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | F l a r i s  b y  K i K i 1 1 3 | N/A | N/A | N/A | 5.0/5 |
+| 1 | Goal Hunt - Lagoon A08! | N/A | N/A | N/A | 3.4/5 |
+| 2 | Goal Hunt Christmas #21 It&#039;s a map | N/A | N/A | 4.1/5 | 4.2/5 |
+
+## Ratings Fallen
+
+| # | Map | YN before | YN after | Stars before | Stars after |
+|---|-----|-----------|----------|--------------|-------------|
+| 1 | Goal Hunt - Ula Ula | N/A | N/A | 3.9/5 | 3.8/5 |
+| 2 | Goal Hunt - Slug Hunt | N/A | N/A | 3.6/5 | 3.5/5 |
 
 ## Top 10 by 5-Star Rating
 
