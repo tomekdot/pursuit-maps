@@ -2372,8 +2372,8 @@
     "name": "A r i t o  b y  K i K i 1 1 3",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.6,
-    "stars_total": 8
+    "stars_avg": 3.7,
+    "stars_total": 10
   },
   {
     "uid": "gmAErhFlOw5VO00MZijR7GdI8Dg",
@@ -2417,8 +2417,8 @@
     "name": "GHC3! #1 Ice Islands",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.3,
-    "stars_total": 3
+    "stars_avg": 4.5,
+    "stars_total": 4
   },
   {
     "uid": "sbpxv6ekV0dWC2zCRp4trBbFZ79",
@@ -2426,8 +2426,8 @@
     "name": "GHC3! #2 GRASS GOALHUNT",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.0,
-    "stars_total": 5
+    "stars_avg": 4.2,
+    "stars_total": 9
   },
   {
     "uid": "jtBMt9lkhZF4601cV5VNniO4qm0",
@@ -2446,5 +2446,23 @@
     "yn_votes": 0,
     "stars_avg": 4.4,
     "stars_total": 5
+  },
+  {
+    "uid": "ri_5pZDs5J8I8y7lHP1drDvBFel",
+    "hash": "faa906255f",
+    "name": "GHC3! #3 Snowy Arenas",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 2.0,
+    "stars_total": 1
+  },
+  {
+    "uid": "2fl_rUC1adAacXGxPR42QWRfHjm",
+    "hash": "719f774dbb",
+    "name": "PC-03-Peek-A-Boo",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
   }
 ]
