@@ -1,31 +1,14 @@
-# Vote Report - 2026-12-05 13:55 UTC
+# Vote Report - 2026-12-06 14:05 UTC
 
-Generated: 2026-12-05 13:55 UTC | Previous: 2026-12-04 05:39 UTC
+Generated: 2026-12-06 14:05 UTC | Previous: 2026-12-05 13:55 UTC
 
 ## Summary
 
-- Total maps: 278
-- Maps with rating changes: 7
-- Ratings risen: 2
-- Ratings fallen: 5
-- New maps: 4
-
-## Ratings Risen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | PC-03-Peek-A-Boo | N/A | N/A | N/A | 4.0/5 |
-| 2 | GHC3! #3 Snowy Arenas | N/A | N/A | 2.0/5 | 3.4/5 |
-
-## Ratings Fallen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #2 GRASS GOALHUNT | N/A | N/A | 4.2/5 | 3.8/5 |
-| 2 | PC-01-What do you seek at journey&#039;s end | N/A | N/A | 3.8/5 | 3.4/5 |
-| 3 | PC-02-Checkers gone wrong | N/A | N/A | 4.4/5 | 4.1/5 |
-| 4 | GHC3! #1 Ice Islands | N/A | N/A | 4.5/5 | 4.2/5 |
-| 5 | Pursuit - Interstate Valley 2  -  City Chase | N/A | N/A | 3.9/5 | 3.7/5 |
+- Total maps: 280
+- Maps with rating changes: 0
+- Ratings risen: 0
+- Ratings fallen: 0
+- New maps: 2
 
 ## Top 10 by 5-Star Rating
 
