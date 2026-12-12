@@ -1,31 +1,27 @@
-# Vote Report - 2026-12-11 21:35 UTC
+# Vote Report - 2026-12-12 20:17 UTC
 
-Generated: 2026-12-11 21:35 UTC | Previous: 2026-12-10 20:26 UTC
+Generated: 2026-12-12 20:17 UTC | Previous: 2026-12-11 21:35 UTC
 
 ## Summary
 
-- Total maps: 290
-- Maps with rating changes: 7
-- Ratings risen: 4
-- Ratings fallen: 3
+- Total maps: 292
+- Maps with rating changes: 3
+- Ratings risen: 2
+- Ratings fallen: 1
 - New maps: 2
 
 ## Ratings Risen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | PC-09-Touge Time | N/A | N/A | N/A | 4.1/5 |
-| 2 | PC-10-Want a slice of cake | N/A | N/A | N/A | 3.4/5 |
-| 3 | PC-08-Compare these two - right is the original fr | N/A | N/A | N/A | 3.0/5 |
-| 4 | GHC3! #10 SnowMAP | N/A | N/A | N/A | 2.3/5 |
+| 1 | Pursuit - ragebait V2 | N/A | N/A | 3.3/5 | 3.7/5 |
+| 2 | E x k a l i b u r  b y  z i y x | 3.0/5 | 3.0/5 | 3.6/5 | 3.7/5 |
 
 ## Ratings Fallen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #9 Cold Speedcheck | N/A | N/A | 5.0/5 | 4.5/5 |
-| 2 | GHC2! #8 Negative Degrees | N/A | N/A | 3.9/5 | 3.7/5 |
-| 3 | Goal Hunt TMNF E03 | N/A | N/A | 3.7/5 | 3.6/5 |
+| 1 | Pursuit - islands | N/A | N/A | 3.2/5 | 3.1/5 |
 
 ## Top 10 by 5-Star Rating
 
