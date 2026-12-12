@@ -33,7 +33,7 @@
     "yn_rating": 3.4,
     "yn_votes": 100,
     "stars_avg": 3.6,
-    "stars_total": 358
+    "stars_total": 359
   },
   {
     "uid": "qq43cbxMRnw_JsECcZrjCMOaDvj",
@@ -267,7 +267,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.5,
-    "stars_total": 457
+    "stars_total": 459
   },
   {
     "uid": "ykQk7vBPl0KECiChlSbidCXjbL1",
@@ -339,7 +339,7 @@
     "yn_rating": 3.4,
     "yn_votes": 110,
     "stars_avg": 3.8,
-    "stars_total": 503
+    "stars_total": 505
   },
   {
     "uid": "U7nlgpxeG99ImEL1FMFAp1vG2Gf",
@@ -411,7 +411,7 @@
     "yn_rating": 2.1,
     "yn_votes": 40,
     "stars_avg": 3.5,
-    "stars_total": 559
+    "stars_total": 560
   },
   {
     "uid": "8t95h6YT4i64uV_sqxwTryVXwJg",
@@ -482,7 +482,7 @@
     "name": "E x k a l i b u r  b y  z i y x",
     "yn_rating": 3.0,
     "yn_votes": 72,
-    "stars_avg": 3.6,
+    "stars_avg": 3.7,
     "stars_total": 613
   },
   {
@@ -1562,8 +1562,8 @@
     "name": "Pursuit - islands",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.2,
-    "stars_total": 32
+    "stars_avg": 3.1,
+    "stars_total": 33
   },
   {
     "uid": "jmJtJfJzqMR0VfEJW3guJXl2Yec",
@@ -1653,7 +1653,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.8,
-    "stars_total": 33
+    "stars_total": 34
   },
   {
     "uid": "ATMZzNLpglWrqTVmL0areccHVp3",
@@ -2354,8 +2354,8 @@
     "name": "Pursuit - ragebait V2",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.3,
-    "stars_total": 7
+    "stars_avg": 3.7,
+    "stars_total": 9
   },
   {
     "uid": "6r2I2hh5SKcnDdLFrGei0aaRFdd",
@@ -2584,7 +2584,7 @@
   },
   {
     "uid": "a2gyLOHKn4dUXo6gFOMkSRo05P9",
-    "hash": "6f115081ca",
+    "hash": "ae03f4d49d",
     "name": "PC-10-Want a slice of cake",
     "yn_rating": 0.0,
     "yn_votes": 0,
@@ -2602,11 +2602,29 @@
   },
   {
     "uid": "iYxxqewUSMDUCCUMqioucOqZtO3",
-    "hash": "6331cea6d4",
+    "hash": "15b0e10827",
     "name": "PC-11-No idea what drove me into this",
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 2.0,
     "stars_total": 2
+  },
+  {
+    "uid": "yf8UCqN8EIUdUAYaXE6uVogTYPg",
+    "hash": "37064fd008",
+    "name": "GHC3! #12 2-Floored Chaos",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "z5DL49bNaa4CimpywEX4heVYbGe",
+    "hash": "bbae298c36",
+    "name": "PC-12-Palace of Power",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
   }
 ]
