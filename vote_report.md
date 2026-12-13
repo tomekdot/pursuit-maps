@@ -1,27 +1,20 @@
-# Vote Report - 2026-12-12 20:17 UTC
+# Vote Report - 2026-12-13 19:38 UTC
 
-Generated: 2026-12-12 20:17 UTC | Previous: 2026-12-11 21:35 UTC
+Generated: 2026-12-13 19:38 UTC | Previous: 2026-12-12 20:17 UTC
 
 ## Summary
 
 - Total maps: 292
-- Maps with rating changes: 3
-- Ratings risen: 2
+- Maps with rating changes: 1
+- Ratings risen: 0
 - Ratings fallen: 1
-- New maps: 2
-
-## Ratings Risen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | Pursuit - ragebait V2 | N/A | N/A | 3.3/5 | 3.7/5 |
-| 2 | E x k a l i b u r  b y  z i y x | 3.0/5 | 3.0/5 | 3.6/5 | 3.7/5 |
+- New maps: 0
 
 ## Ratings Fallen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | Pursuit - islands | N/A | N/A | 3.2/5 | 3.1/5 |
+| 1 | P a c m a n &#039; s  S p a c e  B a s e  b y  K i | N/A | N/A | 4.4/5 | 4.3/5 |
 
 ## Top 10 by 5-Star Rating
 
@@ -33,7 +26,7 @@ Generated: 2026-12-12 20:17 UTC | Previous: 2026-12-11 21:35 UTC
 | 4 | GHC3! #6 DitchDerby | 4.5/5 | 11 | N/A |
 | 5 | GHC3! #8 Plate Runner | 4.5/5 | 2 | N/A |
 | 6 | GHC3! #9 Cold Speedcheck | 4.5/5 | 6 | N/A |
-| 7 | P a c m a n &#039; s  S p a c e  B a s e  b y  K i | 4.4/5 | 11 | N/A |
-| 8 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | 4.4/5 | 9 | N/A |
-| 9 | 42K ants [WR] | 4.3/5 | 28 | N/A |
-| 10 | Pursuit - Thunderbowl | 4.3/5 | 24 | N/A |
+| 7 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | 4.4/5 | 9 | N/A |
+| 8 | 42K ants [WR] | 4.3/5 | 28 | N/A |
+| 9 | Pursuit - Thunderbowl | 4.3/5 | 24 | N/A |
+| 10 | P l u s  b y  K i K i 1 1 3 | 4.3/5 | 29 | N/A |
