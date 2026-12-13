@@ -1,14 +1,14 @@
-# 🌙 Weekly Pursuit Maps Report — 2026-12-06
+# 🌙 Weekly Pursuit Maps Report — 2026-12-13
 
-_Generated 2026-12-06 15:17 UTC · Moon phase: **New Moon** · Reports every 4 moon phases (~weekly)_
+_Generated 2026-12-13 20:57 UTC · Moon phase: **First Quarter** · Reports every 4 moon phases (~weekly)_
 
 ## 📊 Snapshot
 
-- Total maps tracked: **325**
-- Maps with a 5-Star rating: **277**
+- Total maps tracked: **337**
+- Maps with a 5-Star rating: **291**
 - Maps with a YES/NO rating: **52**
 - Total YES/NO votes cast: **13,524**
-- Total 5-Star votes cast: **26,747**
+- Total 5-Star votes cast: **26,857**
 - Average 5-Star rating: **3.69/5**
 - Average YES/NO rating: **3.01/5**
 - Vote-history snapshots on file: **91**
@@ -64,36 +64,38 @@ _We don't have raw play logs, so 'commonly played' is inferred from vote activit
 
 **biggest vote growth since previous snapshot (proxy for 'actively played/rated')**
 
-_No vote growth detected yet between snapshots. This section fills in once history accumulates._
+| # | Map | 5★ Total | YN Votes | Recent vote growth |
+|---|-----|----------|----------|--------------------|
+| 1 | PC-05-Train Sim World but it&#039;s Trackman | 6 | 0 | +1 |
 
 ## 🌍 Maps by Environment
 
-Stadium                  ████████████████████████████ 140
-Canyon                   ███████████████░░░░░░░░░░░░░ 73
-Lagoon                   ███████████░░░░░░░░░░░░░░░░░ 53
-Valley                   █████████░░░░░░░░░░░░░░░░░░░ 45
+Stadium                  ████████████████████████████ 145
+Canyon                   ██████████████░░░░░░░░░░░░░░ 75
+Lagoon                   ███████████░░░░░░░░░░░░░░░░░ 57
+Valley                   █████████░░░░░░░░░░░░░░░░░░░ 46
 Unknown                  ███░░░░░░░░░░░░░░░░░░░░░░░░░ 14
 
 ## 🎯 Maps by Mode (MapType)
 
-PursuitArena             ████████████████████████████ 217
-GoalHuntArena            ████████████░░░░░░░░░░░░░░░░ 93
+PursuitArena             ████████████████████████████ 223
+GoalHuntArena            ████████████░░░░░░░░░░░░░░░░ 99
 Unknown                  █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 9
 Trackmania\Race          █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 3
 HuntersArena             █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 3
 
 ## 👤 Top Authors (by map count, top 12)
 
-dogestar_tm              ████████████████████████████ 66
+dogestar_tm              ████████████████████████████ 69
 Unknown                  ███████████████░░░░░░░░░░░░░ 36
-owen8900                 ██████████████░░░░░░░░░░░░░░ 32
+owen8900                 █████████████░░░░░░░░░░░░░░░ 32
 lukin27                  ███████████░░░░░░░░░░░░░░░░░ 26
 cime62                   ████████░░░░░░░░░░░░░░░░░░░░ 20
+sparkster                ████████░░░░░░░░░░░░░░░░░░░░ 19
 domino54                 ██████░░░░░░░░░░░░░░░░░░░░░░ 15
 aurovee                  ██████░░░░░░░░░░░░░░░░░░░░░░ 14
-sparkster                ██████░░░░░░░░░░░░░░░░░░░░░░ 13
-tomek_k.                 ██████░░░░░░░░░░░░░░░░░░░░░░ 13
-kk113                    █████░░░░░░░░░░░░░░░░░░░░░░░ 11
+tomek_k.                 █████░░░░░░░░░░░░░░░░░░░░░░░ 13
+kk113                    ████░░░░░░░░░░░░░░░░░░░░░░░░ 11
 --rudi--                 ████░░░░░░░░░░░░░░░░░░░░░░░░ 9
 krongtekk                ███░░░░░░░░░░░░░░░░░░░░░░░░░ 8
 
@@ -103,32 +105,32 @@ krongtekk                ███░░░░░░░░░░░░░░░�
 0.5                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
 1.0                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
 1.5                      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0
-2.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1
-2.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 3
+2.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2
+2.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 4
 3.0                      ████░░░░░░░░░░░░░░░░░░░░░░░░ 18
-3.5                      ████████████████████████████ 137
-4.0                      ██████████████████████░░░░░░ 110
-4.5                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 6
+3.5                      ████████████████████████████ 141
+4.0                      ██████████████████████░░░░░░ 113
+4.5                      ██░░░░░░░░░░░░░░░░░░░░░░░░░░ 11
 5.0                      █░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2
 
 ## 📈 How Ratings Changed Over Time
 
-_Comparing first snapshot (2026-09-12 08:57 UTC) with latest (2026-12-06 14:05 UTC)._
+_Comparing first snapshot (2026-09-19 09:04 UTC) with latest (2026-12-13 19:38 UTC)._
 
 **▲ Most improved**
 
 | # | Map | 5★ before→after | YN before→after |
 |---|-----|-----------------|-----------------|
 | 1 | Goal Hunt - 1 block | 1.0/5→2.4/5 | —→— |
-| 2 | GHC2! #16 Who needs space anyway 4!!! | 2.7/5→3.1/5 | —→— |
-| 3 | GHC2! #9 Going Up and Down! | 2.8/5→3.1/5 | —→— |
+| 2 | Pursuit - The Mall &#039;&#039;&#039;&#039; | 4.3/5→4.8/5 | —→— |
+| 3 | GHC2! #16 Who needs space anyway 4!!! | 2.7/5→3.1/5 | —→— |
 | 4 | Pursuit - Half Grid | 3.4/5→3.7/5 | —→— |
-| 5 | Pursuit - Interstate Valley 2  -  Trap Trenc | 3.7/5→4.0/5 | —→— |
-| 6 | Goal Hunt Christmas #21 It&#039;s a map | 4.0/5→4.2/5 | —→— |
-| 7 | PURSUIT - Salon | 3.5/5→3.7/5 | —→— |
-| 8 | SPEEDMAPPING | 4.0/5→4.2/5 | —→— |
-| 9 | Pursuit - Bunker | 3.7/5→3.9/5 | —→— |
-| 10 | Goal Hunt Christmas #20 &quot;Another dirt m | 4.1/5→4.2/5 | —→— |
+| 5 | GHC2! #23 Shiver Bay | 3.5/5→3.7/5 | —→— |
+| 6 | PURSUIT - Salon | 3.5/5→3.7/5 | —→— |
+| 7 | SPEEDMAPPING | 4.0/5→4.2/5 | —→— |
+| 8 | Pursuit - Bunker | 3.7/5→3.9/5 | —→— |
+| 9 | Goal Hunt Christmas #20 &quot;Another dirt m | 4.1/5→4.2/5 | —→— |
+| 10 | GHC2! #6 Jolly Ravine | 4.1/5→4.2/5 | —→— |
 
 **▼ Most declined**
 
@@ -136,30 +138,30 @@ _Comparing first snapshot (2026-09-12 08:57 UTC) with latest (2026-12-06 14:05 U
 |---|-----|-----------------|-----------------|
 | 1 | PursuitFUN - B15 Part I | 5.0/5→3.6/5 | —→— |
 | 2 | PursuitFUN - B15 Part II | 4.2/5→3.4/5 | —→— |
-| 3 | Pursuit - Bugslide Hell | 3.9/5→3.6/5 | —→— |
-| 4 | L o b o  b y  K i K i 1 1 3 | 4.3/5→4.0/5 | —→— |
-| 5 | GHC2! #19 Bowl Hopping | 3.9/5→3.6/5 | —→— |
-| 6 | GHC2! #7 Snowy Paradise | 3.6/5→3.4/5 | —→— |
-| 7 | GHC2! #22 Snowy Castle | 4.2/5→4.0/5 | —→— |
-| 8 | Goal Hunt - map name | 3.7/5→3.5/5 | —→— |
-| 9 | Pursuit - BLOCKY WORLD #1 | 3.6/5→3.4/5 | —→— |
-| 10 | Goal Hunt - BLOCKY WORLD #1 | 4.0/5→3.8/5 | —→— |
+| 3 | Pursuit - BLOCKY WORLD #1 | 3.6/5→3.3/5 | —→— |
+| 4 | Pursuit - Bugslide Hell | 3.9/5→3.6/5 | —→— |
+| 5 | L o b o  b y  K i K i 1 1 3 | 4.3/5→4.0/5 | —→— |
+| 6 | GHC2! #19 Bowl Hopping | 3.9/5→3.6/5 | —→— |
+| 7 | Goal Hunt - map name | 3.8/5→3.5/5 | —→— |
+| 8 | GHC2! #22 Snowy Castle | 4.2/5→4.0/5 | —→— |
+| 9 | Goal Hunt - BLOCKY WORLD #1 | 4.0/5→3.8/5 | —→— |
+| 10 | Pursuit - BLOCK WORLD #2 | 4.0/5→3.8/5 | —→— |
 
 ## 🆕 New Since Last Report
 
-**12** map(s) added since the last periodic report (2026-11-29):
+**12** map(s) added since the last periodic report (2026-12-06):
 
 | # | Map | Author | Env | 5★ Avg |
 |---|-----|--------|-----|--------|
-| 1 | PC-03-Peek-A-Boo | sparkster | Lagoon | 4.0/5 |
-| 2 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | sparkster | Stadium | 4.4/5 |
-| 3 | PC-05-Train Sim World but it&#039;s Trackman | sparkster | Valley | — |
-| 4 | GHC3! #6 DitchDerby | dogestar_tm | Canyon | — |
-| 5 | GHC3! #4 LagunaN37 | jmtracks | Lagoon | 3.7/5 |
-| 6 | PC-01-What do you seek at journey&#039;s end | sparkster | Valley | 3.4/5 |
-| 7 | PC-02-Checkers gone wrong | sparkster | Canyon | 4.1/5 |
-| 8 | GHC3! #1 Ice Islands | dogestar_tm | Canyon | 4.2/5 |
-| 9 | GHC3! #3 Snowy Arenas | dogestar_tm | Stadium | 3.4/5 |
-| 10 | GHC3! #2 GRASS GOALHUNT | krongtekk | Stadium | 3.8/5 |
-| 11 | GHC3! #5 Winter Crater | dogestar_tm | Valley | — |
-| 12 | PC-06-Wall of Wealth | sparkster | Canyon | — |
+| 1 | GHC3! #7 Frozen Plains | dogestar_tm | Lagoon | 4.3/5 |
+| 2 | GHC3! #11 Bumpy Rooftops | dogestar_tm | Stadium | 3.8/5 |
+| 3 | GHC3! #9 Cold Speedcheck | dogestar_tm | Canyon | 4.5/5 |
+| 4 | PC-08-Compare these two - right is the origi | sparkster | Stadium | 3.0/5 |
+| 5 | GHC3! #8 Plate Runner | rodger80 | Lagoon | 4.5/5 |
+| 6 | PC-10-Want a slice of cake | sparkster | Canyon | 3.4/5 |
+| 7 | PC-11-No idea what drove me into this | sparkster | Stadium | 2.0/5 |
+| 8 | PC-09-Touge Time | sparkster | Valley | 4.1/5 |
+| 9 | PC-07-A map to praise an Island Car lover | sparkster | Lagoon | 3.6/5 |
+| 10 | GHC3! #10 SnowMAP | jmtracks | Stadium | 2.3/5 |
+| 11 | GHC3! #12 2-Floored Chaos | thelevelcode | Lagoon | — |
+| 12 | PC-12-Palace of Power | sparkster | Stadium | — |
