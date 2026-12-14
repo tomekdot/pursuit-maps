@@ -519,7 +519,7 @@
     "yn_rating": 2.8,
     "yn_votes": 150,
     "stars_avg": 3.4,
-    "stars_total": 736
+    "stars_total": 737
   },
   {
     "uid": "ltBzlCugLrBZ02eKfWsvrmlVNY1",
@@ -645,7 +645,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.6,
-    "stars_total": 105
+    "stars_total": 106
   },
   {
     "uid": "eSZYU_ghH6w2T_hLtwDNPWDYLL5",
@@ -852,7 +852,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.9,
-    "stars_total": 53
+    "stars_total": 54
   },
   {
     "uid": "ZwFCeZ1nVNE5aRviAG2BV1F_GAm",
@@ -1265,7 +1265,7 @@
     "name": "Goal Hunt Christmas #19 Ice Cold Water",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.7,
+    "stars_avg": 3.9,
     "stars_total": 23
   },
   {
@@ -2147,7 +2147,7 @@
     "name": "Pursuit - snail race",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.0,
+    "stars_avg": 4.1,
     "stars_total": 17
   },
   {
@@ -2615,13 +2615,49 @@
     "name": "GHC3! #12 2-Floored Chaos",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 3.0,
+    "stars_total": 4
   },
   {
     "uid": "z5DL49bNaa4CimpywEX4heVYbGe",
     "hash": "bbae298c36",
     "name": "PC-12-Palace of Power",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 3.6,
+    "stars_total": 8
+  },
+  {
+    "uid": "RFn7Fkb9Dco0RgPLi0Qb3QLSo7f",
+    "hash": "4c42ea77f5",
+    "name": "GHC3! #13 Lagoon A08 but more A08",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "s2eNGSm4fIwZSyaTejHX7SHmzZ8",
+    "hash": "ba47c7e312",
+    "name": "PC-13-Happy Ba- I mean Happy Lagoon",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 3.5,
+    "stars_total": 4
+  },
+  {
+    "uid": "Wgeu4QKPZs4mBLrHbSLngMRhkSi",
+    "hash": "3b30cd222f",
+    "name": "GHC3! #14 Magic Blue Gates",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "2QQzec8_tCyKpvr_xLvYy43of80",
+    "hash": "5346cca487",
+    "name": "PC-14 River Raider",
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 0.0,
