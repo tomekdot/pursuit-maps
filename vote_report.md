@@ -1,23 +1,14 @@
-# Vote Report - 2026-12-14 21:51 UTC
+# Vote Report - 2026-12-16 00:50 UTC
 
-Generated: 2026-12-14 21:51 UTC | Previous: 2026-12-13T20:57:11Z
+Generated: 2026-12-16 00:50 UTC | Previous: 2026-12-14 21:51 UTC
 
 ## Summary
 
 - Total maps: 296
-- Maps with rating changes: 4
-- Ratings risen: 4
+- Maps with rating changes: 0
+- Ratings risen: 0
 - Ratings fallen: 0
-- New maps: 4
-
-## Ratings Risen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | PC-12-Palace of Power | N/A | N/A | N/A | 3.6/5 |
-| 2 | Goal Hunt - Lagoon A08! | N/A | N/A | N/A | 3.4/5 |
-| 3 | GHC3! #12 2-Floored Chaos | N/A | N/A | N/A | 3.0/5 |
-| 4 | Goal Hunt Christmas #19 Ice Cold Water | N/A | N/A | 3.7/5 | 3.9/5 |
+- New maps: 0
 
 ## Top 10 by 5-Star Rating
 
