@@ -33,13 +33,16 @@ Usage:
 """
 
 import argparse
+import html
 import json
 import re
 import sys
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+import sheet_columns
 
 # ── Paths ────────────────────────────────────────────────────────────────────
 BASE_DIR = Path(__file__).parent.parent.resolve()
@@ -81,28 +84,101 @@ def moon_phase_name(dt):
     return best[1]
 
 
+def clean_text(value):
+    """Decode HTML entities (Google Sheets escapes quotes) and strip whitespace."""
+    if not isinstance(value, str):
+        return value
+    return html.unescape(value).strip()
+
+
+def md_cell(value, max_len=48):
+    """Make a value safe for a Markdown table cell, then trim to max_len."""
+    text = clean_text(str(value))
+    if max_len and len(text) > max_len:
+        text = text[:max_len]
+    return text.replace("|", "\\|")
+
+
+def parse_snapshot_ts(timestamp):
+    """Parse either history timestamp format ('... UTC' or ISO with Z)."""
+    if not timestamp:
+        return None
+    text = str(timestamp).strip()
+    for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d %H:%M UTC"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def find_baseline_snapshot(snaps, target_dt):
+    """Return the newest snapshot at or before target_dt, else oldest snapshot."""
+    if not snaps:
+        return None
+    older = []
+    for snap in snaps:
+        ts = parse_snapshot_ts(snap.get("timestamp"))
+        if ts is not None and ts <= target_dt:
+            older.append((ts, snap))
+    if older:
+        return max(older, key=lambda item: item[0])[1]
+    return snaps[0]
+
+
 def http_get(url, timeout=30, retries=2):
     for _ in range(retries + 1):
         try:
             req = urllib.request.Request(url, headers={
                 "User-Agent": "Mozilla/5.0 (PursuitMaps-Report/1.0)"})
-            return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8")
         except Exception:
             time.sleep(1)
     return None
 
 
+def _parse_rating(value):
+    if isinstance(value, bool):
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        m = re.match(r"^\s*(\d{1,2}(?:\.\d+)?)\s*/\s*5\s*$", value)
+        if m:
+            return float(m.group(1))
+        try:
+            return float(value.strip())
+        except ValueError:
+            return 0.0
+    return 0.0
+
+
+def _parse_count(value):
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, str) and re.fullmatch(r"\s*\d+(?:\.0+)?\s*", value):
+        return int(float(value))
+    return 0
+
+
 def fetch_sheet_maps():
     """Fetch all maps from the Sheet via gviz. Returns list of dicts.
 
-    NOTE: the Sheet has an inconsistent column layout across rows (some rows
-    have extra inserted columns, shifting YN/5-Star values). We therefore do
-    NOT rely on fixed column indices for the vote columns — we parse each row
-    by value shape:
-        * a cell matching  "N.N/5"  is a rating (YN first, then 5-Star avg)
-        * a plain number    is a vote count (YN votes first, then 5-Star total)
-    UID / name / author / env / maptype / notes still come from fixed positions
-    (those are stable).
+    The header row reported in gviz ``table.cols`` labels is authoritative:
+    columns are resolved by name through ``sheet_columns.resolve_columns`` and
+    each field is read from its own column, including empty ratings and Notes.
+    Only if the header row is missing/old do we fall back to parsing cells by
+    value shape ("N.N/5" = rating, plain number = count), logging rows with an
+    ambiguous single rating so a shifted row is not silently misread.
     """
     raw = http_get(SHEET_API)
     if not raw:
@@ -112,6 +188,7 @@ def fetch_sheet_maps():
     except (IndexError, json.JSONDecodeError):
         return None
 
+    table = data.get("table", {})
     rating_re = re.compile(r"^\d{1,2}(\.\d+)?/5$")
 
     def gc(cells, i):
@@ -124,58 +201,84 @@ def fetch_sheet_maps():
             return v
         return ""
 
+    labels = [c.get("label", "") for c in table.get("cols", [])]
+    try:
+        colmap = sheet_columns.resolve_columns(labels, strict=True)
+    except sheet_columns.ColumnLayoutError:
+        colmap = None
+
     out = []
-    for row in data.get("table", {}).get("rows", []):
+    weird = []
+    for row_number, row in enumerate(table.get("rows", []), start=2):
         cells = row.get("c", [])
         if len(cells) < 6:
             continue
-        uid = gc(cells, 5)
-        if not uid:
-            continue
+
+        if colmap is not None:
+            uid = gc(cells, colmap["uid"])
+            if not uid:
+                continue
+            yn_rating = _parse_rating(gc(cells, colmap["yn_rating"]))
+            yn_votes = _parse_count(gc(cells, colmap["yn_votes"]))
+            stars_avg = _parse_rating(gc(cells, colmap["stars_avg"]))
+            stars_total = _parse_count(gc(cells, colmap["stars_total"]))
+            notes = clean_text(gc(cells, colmap["notes"])) or ""
+        else:
+            uid = gc(cells, 5)
+            if not uid:
+                continue
+            # ── Value-shape parsing of the vote columns (idx >= 7) ──
+            ratings, ints = [], []
+            for v in cells[7:]:
+                if not v:
+                    continue
+                sval = v.get("v")
+                if sval is None:
+                    continue
+                if isinstance(sval, str):
+                    s = sval.strip()
+                    if rating_re.match(s):
+                        ratings.append(float(s.split("/")[0]))
+                    elif re.fullmatch(r"\d+(\.\d+)?", s):
+                        ints.append(int(float(s)))
+                elif isinstance(sval, (int, float)):
+                    ints.append(int(sval))
+            if len(ratings) == 1:
+                weird.append((row_number, uid))
+            yn_rating = ratings[0] if len(ratings) >= 1 else 0.0
+            stars_avg = ratings[1] if len(ratings) >= 2 else 0.0
+            yn_votes = ints[0] if len(ints) >= 1 else 0
+            stars_total = ints[1] if len(ints) >= 2 else 0
+            notes = clean_text(gc(cells, 11)) or ""
 
         # Date cells come back as Date(2015,2,8,...) -> normalize
-        uploaded = gc(cells, 4)
+        uploaded = gc(cells, colmap["uploaded"] if colmap else 4)
         if isinstance(uploaded, str) and uploaded.startswith("Date("):
             m = re.match(r"Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)", uploaded)
             if m:
                 y, mo, d, hh, mm, ss = (int(x) for x in m.groups())
                 uploaded = f"{y}-{mo+1:02d}-{d:02d} {hh:02d}:{mm:02d}:{ss:02d}"
 
-        # ── Value-shape parsing of the vote columns (idx >= 7) ──
-        ratings, ints = [], []
-        for v in cells[7:]:
-            if not v:
-                continue
-            sval = v.get("v")
-            if sval is None:
-                continue
-            if isinstance(sval, str):
-                s = sval.strip()
-                if rating_re.match(s):
-                    ratings.append(float(s.split("/")[0]))
-                elif re.fullmatch(r"\d+(\.\d+)?", s):
-                    ints.append(int(float(s)))
-            elif isinstance(sval, (int, float)):
-                ints.append(int(sval))
-
-        yn_rating = ratings[0] if len(ratings) >= 1 else 0.0
-        stars_avg = ratings[1] if len(ratings) >= 2 else 0.0
-        yn_votes = ints[0] if len(ints) >= 1 else 0
-        stars_total = ints[1] if len(ints) >= 2 else 0
-
+        idx = colmap or {"name": 1, "author": 2, "env": 3, "maptype": 6}
         out.append({
             "uid": str(uid).strip(),
-            "name": gc(cells, 1),
-            "author": gc(cells, 2),
-            "env": gc(cells, 3),
+            "name": clean_text(gc(cells, idx["name"])),
+            "author": clean_text(gc(cells, idx["author"])),
+            "env": clean_text(gc(cells, idx["env"])),
             "uploaded": uploaded,
-            "maptype": gc(cells, 6),
-            "notes": gc(cells, 11),
+            "maptype": clean_text(gc(cells, idx["maptype"])),
+            "notes": notes,
             "yn_rating": yn_rating,
             "yn_votes": yn_votes,
             "stars_avg": stars_avg,
             "stars_total": stars_total,
         })
+
+    if weird:
+        preview = ", ".join(f"row {rn} ({uid})" for rn, uid in weird[:5])
+        print(f"WARNING: {len(weird)} row(s) have exactly one rating cell in a "
+              f"headerless sheet; YN Rating may be misread: {preview}",
+              file=sys.stderr)
     return out
 
 
@@ -192,21 +295,28 @@ def append_snapshot(maps):
     history = {"snapshots": []}
     if HISTORY_PATH.exists():
         try:
-            history = json.load(open(HISTORY_PATH, encoding="utf-8"))
+            with open(HISTORY_PATH, encoding="utf-8") as f:
+                history = json.load(f)
         except Exception:
             history = {"snapshots": []}
     snaps = history.get("snapshots", [])
     if snaps:
         last = {m["uid"]: m for m in snaps[-1]["maps"]}
-        # skip if identical to last snapshot (avoid daily noise flooding history)
-        same = all(
-            m["uid"] in last and
-            abs((m.get("stars_avg", 0) or 0) - (last[m["uid"]].get("stars_avg", 0) or 0)) < 0.001 and
-            int(m.get("stars_total", 0) or 0) == int(last[m["uid"]].get("stars_total", 0) or 0) and
-            abs((m.get("yn_rating", 0) or 0) - (last[m["uid"]].get("yn_rating", 0) or 0)) < 0.001 and
-            int(m.get("yn_votes", 0) or 0) == int(last[m["uid"]].get("yn_votes", 0) or 0)
-            for m in maps if m["uid"] in last
-        )
+
+        def unchanged(m):
+            prev = last.get(m["uid"])
+            if prev is None:
+                return False
+            return (
+                abs((m.get("stars_avg", 0) or 0) - (prev.get("stars_avg", 0) or 0)) < 0.001
+                and int(m.get("stars_total", 0) or 0) == int(prev.get("stars_total", 0) or 0)
+                and abs((m.get("yn_rating", 0) or 0) - (prev.get("yn_rating", 0) or 0)) < 0.001
+                and int(m.get("yn_votes", 0) or 0) == int(prev.get("yn_votes", 0) or 0)
+            )
+
+        # skip if identical to last snapshot (avoid flooding history with
+        # duplicate runs); a replaced map with the same count still differs
+        same = all(unchanged(m) for m in maps)
         if same and len(last) == len(maps):
             return len(snaps)  # unchanged, don't append
     # minimal snapshot to keep file small
@@ -234,7 +344,8 @@ def ascii_bar(value, max_value, width=28, label=""):
     else:
         filled = max(1, int(round(width * value / max_value))) if value > 0 else 0
     bar = "█" * filled + "░" * (width - filled)
-    return f"{label:<24s} {bar} {value}"
+    short = str(label)[:24]
+    return f"{short:<24s} {bar} {value}"
 
 
 def fmt_r(v):
@@ -245,7 +356,8 @@ def is_due(cadence):
     if not LAST_RUN_PATH.exists():
         return True
     try:
-        last = json.load(open(LAST_RUN_PATH, encoding="utf-8"))["ts"]
+        with open(LAST_RUN_PATH, encoding="utf-8") as f:
+            last = json.load(f)["ts"]
         elapsed = (now_utc().timestamp() - last)
     except Exception:
         return True
@@ -296,7 +408,7 @@ def most_active(maps, prev_snap, n=10):
         if d > 0:
             movers.append((m, d))
     movers.sort(key=lambda x: -x[1])
-    note = "biggest vote growth since previous snapshot (proxy for 'actively played/rated')"
+    note = "biggest vote growth since baseline snapshot (proxy for 'actively played/rated')"
     return [(m, d) for m, d in movers[:n]], note
 
 
@@ -320,7 +432,22 @@ def count_by(maps, key):
     return counts
 
 
-def trend_movers(snapshots):
+def map_type_counts(maps):
+    """MapType counts with the TrackMania\\ prefix stripped case-insensitively."""
+    merged = {}
+    for k, v in count_by(maps, "maptype").items():
+        name = re.sub(r"(?i)^trackmania\\", "", str(k)) or "Unknown"
+        merged[name] = merged.get(name, 0) + v
+    return dict(sorted(merged.items(), key=lambda x: -x[1]))
+
+
+def trend_movers(snapshots, min_votes=10):
+    """Biggest rating changes between first and last snapshot.
+
+    Deltas are only counted for a rating system when both snapshots have a
+    rating above zero and the latest snapshot has at least ``min_votes`` votes
+    for that system, so first-time ratings and 1-3 vote swings do not dominate.
+    """
     if len(snapshots) < 2:
         return [], []
     first = {m["uid"]: m for m in snapshots[0]["maps"]}
@@ -330,16 +457,26 @@ def trend_movers(snapshots):
         fm = first.get(uid)
         if not fm:
             continue
-        d = ((lm.get("stars_avg", 0) or 0) - (fm.get("stars_avg", 0) or 0)) + \
-            ((lm.get("yn_rating", 0) or 0) - (fm.get("yn_rating", 0) or 0)) * 0.5
-        if abs(d) < 0.1:
+        st_f = float(fm.get("stars_avg", 0) or 0)
+        st_l = float(lm.get("stars_avg", 0) or 0)
+        yn_f = float(fm.get("yn_rating", 0) or 0)
+        yn_l = float(lm.get("yn_rating", 0) or 0)
+        stars_total = int(lm.get("stars_total", 0) or 0)
+        yn_votes = int(lm.get("yn_votes", 0) or 0)
+        delta = 0.0
+        if st_f > 0 and st_l > 0 and stars_total >= min_votes:
+            delta += st_l - st_f
+        if yn_f > 0 and yn_l > 0 and yn_votes >= min_votes:
+            delta += (yn_l - yn_f) * 0.5
+        if abs(delta) < 0.1:
             continue
-        improved.append(({"name": lm["name"], "delta": d,
-                           "prev_st": fm.get("stars_avg", 0), "curr_st": lm.get("stars_avg", 0),
-                           "prev_yn": fm.get("yn_rating", 0), "curr_yn": lm.get("yn_rating", 0)}, d)) \
-            if d > 0 else declined.append(({"name": lm["name"], "delta": d,
-                           "prev_st": fm.get("stars_avg", 0), "curr_st": lm.get("stars_avg", 0),
-                           "prev_yn": fm.get("yn_rating", 0), "curr_yn": lm.get("yn_rating", 0)}, d))
+        entry = {
+            "name": lm["name"], "delta": delta,
+            "prev_st": st_f, "curr_st": st_l,
+            "prev_yn": yn_f, "curr_yn": yn_l,
+            "stars_total": stars_total, "yn_votes": yn_votes,
+        }
+        (improved if delta > 0 else declined).append((entry, delta))
     improved.sort(key=lambda x: -x[1])
     declined.sort(key=lambda x: x[1])
     return [e for e, _ in improved], [e for e, _ in declined]
@@ -352,13 +489,16 @@ def build_report(cadence, do_snapshot=True):
     if not maps:
         # fall back to curated cache
         if CURATED.exists():
-            maps = json.load(open(CURATED, encoding="utf-8"))
+            with open(CURATED, encoding="utf-8") as f:
+                maps = json.load(f)
         if not maps:
             print("ERROR: cannot fetch sheet and no cache", file=sys.stderr)
             sys.exit(1)
     snaps = load_history()
     if do_snapshot:
         ns = append_snapshot(maps)
+        # include the snapshot just written in this run's analysis
+        snaps = load_history()
     else:
         ns = len(snaps)
 
@@ -370,11 +510,12 @@ def build_report(cadence, do_snapshot=True):
     avg_yn = (sum(m["yn_rating"] for m in rated_yn) / len(rated_yn)) if rated_yn else 0
 
     cadence_word = "Weekly" if cadence == "weekly" else "Monthly"
+    cadence_desc = "~weekly" if cadence == "weekly" else "~monthly"
     L = []
     L.append(f"# 🌙 {cadence_word} Pursuit Maps Report — {dt.strftime('%Y-%m-%d')}")
     L.append("")
     L.append(f"_Generated {dt.strftime('%Y-%m-%d %H:%M UTC')} · Moon phase: **{phase}** · "
-             f"Reports every 4 moon phases (~weekly)_")
+             f"Reports every 4 moon phases ({cadence_desc})_")
     L.append("")
 
     # ── Summary ──
@@ -396,7 +537,7 @@ def build_report(cadence, do_snapshot=True):
     L.append("| # | Map | 5★ Avg | Votes | YN |")
     L.append("|---|-----|--------|-------|----|")
     for i, m in enumerate(top_by_stars(maps), 1):
-        L.append(f"| {i} | {m['name'][:48]} | {fmt_r(m.get('stars_avg'))} | "
+        L.append(f"| {i} | {md_cell(m['name'], 48)} | {fmt_r(m.get('stars_avg'))} | "
                  f"{int(m.get('stars_total',0) or 0)} | {fmt_r(m.get('yn_rating'))} |")
     L.append("")
 
@@ -405,7 +546,7 @@ def build_report(cadence, do_snapshot=True):
     L.append("| # | Map | 5★ Votes | 5★ Avg |")
     L.append("|---|-----|----------|--------|")
     for i, m in enumerate(most_voted(maps), 1):
-        L.append(f"| {i} | {m['name'][:48]} | {int(m.get('stars_total',0) or 0)} | "
+        L.append(f"| {i} | {md_cell(m['name'], 48)} | {int(m.get('stars_total',0) or 0)} | "
                  f"{fmt_r(m.get('stars_avg'))} |")
     L.append("")
 
@@ -416,7 +557,7 @@ def build_report(cadence, do_snapshot=True):
         L.append("| # | Map | YN Rating | YN Votes |")
         L.append("|---|-----|-----------|----------|")
         for i, m in enumerate(tbyn, 1):
-            L.append(f"| {i} | {m['name'][:48]} | {fmt_r(m.get('yn_rating'))} | "
+            L.append(f"| {i} | {md_cell(m['name'], 48)} | {fmt_r(m.get('yn_rating'))} | "
                      f"{int(m.get('yn_votes',0) or 0)} |")
     else:
         L.append("_No maps have enough YES/NO votes yet._")
@@ -429,15 +570,21 @@ def build_report(cadence, do_snapshot=True):
              "vote activity: maps whose vote counts grow fastest between snapshots "
              "are the ones people are actively choosing and rating._")
     L.append("")
-    prev_snap = snaps[-2]["maps"] if len(snaps) >= 2 else None
+    target_days = 7 if cadence == "weekly" else 28
+    baseline = find_baseline_snapshot(snaps, dt - timedelta(days=target_days))
+    if baseline is not None and len(snaps) == 1:
+        baseline = None  # only the current snapshot is on file
+    prev_snap = baseline["maps"] if baseline else None
     active, note = most_active(maps, prev_snap)
+    if baseline:
+        note = f"{note} (baseline: {baseline.get('timestamp', '?')})"
     L.append(f"**{note}**")
     L.append("")
     if active:
         L.append("| # | Map | 5★ Total | YN Votes | Recent vote growth |")
         L.append("|---|-----|----------|----------|--------------------|")
         for i, (m, d) in enumerate(active, 1):
-            L.append(f"| {i} | {m['name'][:44]} | {int(m.get('stars_total',0) or 0)} | "
+            L.append(f"| {i} | {md_cell(m['name'], 44)} | {int(m.get('stars_total',0) or 0)} | "
                      f"{int(m.get('yn_votes',0) or 0)} | +{d} |")
     else:
         L.append("_No vote growth detected yet between snapshots. This section "
@@ -455,9 +602,7 @@ def build_report(cadence, do_snapshot=True):
 
     L.append("## 🎯 Maps by Mode (MapType)")
     L.append("")
-    mt = {k.replace("TrackMania\\", ""): v
-          for k, v in count_by(maps, "maptype").items()}
-    mt_counts = dict(sorted(mt.items(), key=lambda x: -x[1]))
+    mt_counts = map_type_counts(maps)
     mx = max(mt_counts.values()) if mt_counts else 0
     for k, v in mt_counts.items():
         L.append(ascii_bar(v, mx, label=k or "Unknown"))
@@ -491,20 +636,25 @@ def build_report(cadence, do_snapshot=True):
         if improved:
             L.append("**▲ Most improved**")
             L.append("")
-            L.append("| # | Map | 5★ before→after | YN before→after |")
-            L.append("|---|-----|-----------------|-----------------|")
+            L.append("| # | Map | 5★ before→after | YN before→after | Votes (5★ / YN) |")
+            L.append("|---|-----|-----------------|-----------------|-----------------|")
             for i, e in enumerate(improved[:10], 1):
-                L.append(f"| {i} | {e['name'][:44]} | {fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])} | "
-                         f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])} |")
+                L.append(f"| {i} | {md_cell(e['name'], 44)} | {fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])} | "
+                         f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])} | "
+                         f"{e['stars_total']} / {e['yn_votes']} |")
             L.append("")
         if declined:
             L.append("**▼ Most declined**")
             L.append("")
-            L.append("| # | Map | 5★ before→after | YN before→after |")
-            L.append("|---|-----|-----------------|-----------------|")
+            L.append("| # | Map | 5★ before→after | YN before→after | Votes (5★ / YN) |")
+            L.append("|---|-----|-----------------|-----------------|-----------------|")
             for i, e in enumerate(declined[:10], 1):
-                L.append(f"| {i} | {e['name'][:44]} | {fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])} | "
-                         f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])} |")
+                L.append(f"| {i} | {md_cell(e['name'], 44)} | {fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])} | "
+                         f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])} | "
+                         f"{e['stars_total']} / {e['yn_votes']} |")
+            L.append("")
+        if improved or declined:
+            L.append("_Only systems rated above 0 in both snapshots with at least 10 votes of that kind are compared._")
             L.append("")
         if not improved and not declined:
             L.append("_No significant rating changes between snapshots yet._")
@@ -523,7 +673,8 @@ def build_report(cadence, do_snapshot=True):
     prev = {}
     if LAST_REPORT_PATH.exists():
         try:
-            prev = json.load(open(LAST_REPORT_PATH, encoding="utf-8"))
+            with open(LAST_REPORT_PATH, encoding="utf-8") as f:
+                prev = json.load(f)
         except Exception:
             prev = {}
     prev_uids = set(prev.get("uids", []))
@@ -538,8 +689,8 @@ def build_report(cadence, do_snapshot=True):
             m = next((x for x in maps if x["uid"] == uid), None)
             if not m:
                 continue
-            L.append(f"| {i} | {m['name'][:44]} | {m.get('author','') or '—'} | "
-                     f"{m.get('env','') or '—'} | {fmt_r(m.get('stars_avg'))} |")
+            L.append(f"| {i} | {md_cell(m['name'], 44)} | {md_cell(m.get('author','') or '—', 24)} | "
+                     f"{md_cell(m.get('env','') or '—', 24)} | {fmt_r(m.get('stars_avg'))} |")
         L.append("")
     elif not prev_uids:
         L.append("_This is the first periodic report, so all tracked maps form the "
@@ -557,11 +708,12 @@ def build_report(cadence, do_snapshot=True):
     dated = REPORTS_DIR / f"{dt.strftime('%Y-%m-%d')}.md"
     dated.write_text(report, encoding="utf-8")
     LATEST_PATH.write_text(report, encoding="utf-8")
-    json.dump({"ts": dt.timestamp(), "date": dt.strftime("%Y-%m-%d"),
-               "cadence": cadence, "phase": phase},
-              open(LAST_RUN_PATH, "w", encoding="utf-8"), indent=2)
-    json.dump({"date": dt.strftime("%Y-%m-%d"), "uids": sorted(current_uids)},
-              open(LAST_REPORT_PATH, "w", encoding="utf-8"), indent=2)
+    with open(LAST_RUN_PATH, "w", encoding="utf-8") as f:
+        json.dump({"ts": dt.timestamp(), "date": dt.strftime("%Y-%m-%d"),
+                   "cadence": cadence, "phase": phase}, f, indent=2)
+    with open(LAST_REPORT_PATH, "w", encoding="utf-8") as f:
+        json.dump({"date": dt.strftime("%Y-%m-%d"), "uids": sorted(current_uids)},
+                  f, indent=2)
     return report, dated
 
 
