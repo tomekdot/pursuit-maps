@@ -156,6 +156,32 @@ class RepairPlanTest(unittest.TestCase):
         self.assertNotIn("notes", plan["changes"])  # left as-is
         self.assertTrue(plan["notes_preserved"])
 
+    def test_partial_shift_where_h_is_already_rating_completes_the_move(self):
+        # Live sheet pattern (10 rows): H already has the rating, I..L still
+        # hold [duplicate rating, count, rating, count].
+        values = {"yn_rating": "0.0/5", "yn_votes": "0.0/5", "stars_avg": "0",
+                  "stars_total": "3.2/5", "notes": "30"}
+        plan = sc.plan_repair_row(values)
+        self.assertEqual(plan["action"], "shift_left")
+        self.assertEqual(plan["changes"], {
+            "yn_votes": "0", "stars_avg": "3.2/5",
+            "stars_total": "30", "notes": "",
+        })
+        self.assertTrue(plan["notes_cleared"])
+        self.assertFalse(plan["notes_preserved"])
+        self.assertNotIn("yn_rating", plan["changes"])
+
+    def test_partial_shift_with_text_note_keeps_note(self):
+        values = {"yn_rating": "3.4/5", "yn_votes": "3.4/5", "stars_avg": "504",
+                  "stars_total": "3.5/5", "notes": "no OffZone wall"}
+        plan = sc.plan_repair_row(values)
+        self.assertEqual(plan["action"], "shift_left")
+        self.assertEqual(plan["changes"], {
+            "yn_votes": "504", "stars_avg": "3.5/5", "stars_total": "",
+        })
+        self.assertTrue(plan["notes_preserved"])
+        self.assertFalse(plan["notes_cleared"])
+
     def test_aligned_row_is_left_alone(self):
         values = {"yn_rating": "1.5/5", "yn_votes": "5", "stars_avg": "2.5/5",
                   "stars_total": "10", "notes": "already ok"}

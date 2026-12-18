@@ -322,6 +322,40 @@ def plan_repair_row(values):
                 "notes_cleared": kinds["notes"] == "count",
             }
 
+    # Partially repaired row: H already holds a rating (someone copied the
+    # first cell) while I..L still hold the old shifted block
+    # [duplicate rating, count, rating, count]. Finish the move: I <- J
+    # (YN Votes), J <- K (5-Star Avg), K <- L (5-Star Total when it is a
+    # count) and keep/clear Notes. Without this branch the row is misread as
+    # "only Notes is wrong" and the 5-Star Total count in L is lost.
+    if (
+        kinds["yn_rating"] == "rating"
+        and kinds["yn_votes"] == "rating"
+        and kinds["stars_avg"] == "count"
+        and kinds["stars_total"] == "rating"
+        and kinds["notes"] in ("empty", "count", "text")
+    ):
+        note_is_text = kinds["notes"] == "text"
+        shifted = {
+            "yn_rating": current["yn_rating"],
+            "yn_votes": current["stars_avg"],
+            "stars_avg": current["stars_total"],
+            "stars_total": current["notes"] if kinds["notes"] == "count" else "",
+            "notes": current["notes"] if note_is_text else "",
+        }
+        if not validate_row(shifted):
+            changes = {
+                field: shifted[field]
+                for field in REPAIR_FIELDS
+                if shifted[field] != current[field]
+            }
+            return {
+                "action": "shift_left",
+                "changes": changes,
+                "notes_preserved": note_is_text,
+                "notes_cleared": kinds["notes"] == "count",
+            }
+
     # A vote count can never be a legitimate note; it is a mis-shifted value.
     if kinds["notes"] == "count":
         return {"action": "clear_notes", "changes": {"notes": ""},

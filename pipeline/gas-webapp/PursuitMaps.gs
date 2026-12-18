@@ -619,6 +619,40 @@ function planRepairRow(values) {
     }
   }
 
+  // Partially repaired row: H already holds a rating (someone copied the
+  // first cell) while I..L still hold the old shifted block
+  // [duplicate rating, count, rating, count]. Finish the move: I <- J
+  // (YN Votes), J <- K (5-Star Avg), K <- L (5-Star Total when it is a
+  // count) and keep/clear Notes. Without this branch the row is misread as
+  // "only Notes is wrong" and the 5-Star Total count in L is lost.
+  if (kinds.yn_rating === 'rating' && kinds.yn_votes === 'rating' &&
+      kinds.stars_avg === 'count' && kinds.stars_total === 'rating' &&
+      tailOk) {
+    var tailNoteIsText = kinds.notes === 'text';
+    var tailShifted = {
+      yn_rating: current.yn_rating,
+      yn_votes: current.stars_avg,
+      stars_avg: current.stars_total,
+      stars_total: kinds.notes === 'count' ? current.notes : '',
+      notes: tailNoteIsText ? current.notes : ''
+    };
+    if (rowProblems(tailShifted).length === 0) {
+      var tailChanges = {};
+      for (var tf = 0; tf < REPAIR_FIELDS.length; tf++) {
+        var tailKey = REPAIR_FIELDS[tf];
+        if (String(tailShifted[tailKey]) !== String(current[tailKey])) {
+          tailChanges[tailKey] = tailShifted[tailKey];
+        }
+      }
+      return {
+        action: 'shift_left',
+        changes: tailChanges,
+        notesPreserved: tailNoteIsText,
+        notesCleared: kinds.notes === 'count'
+      };
+    }
+  }
+
   // A vote count can never be a legitimate note; it is a mis-shifted value.
   if (kinds.notes === 'count') {
     return {

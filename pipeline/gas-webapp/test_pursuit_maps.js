@@ -414,6 +414,24 @@ test('fixShiftedColumns moves an old-layout note from H to L instead of dropping
   assert.deepEqual(sheet.grid[2].slice(7, 12), ['0.0/5', '0', '3.2/5', '', 'keep me']);
 });
 
+test('fixShiftedColumns completes a half-repaired row (H rating, I..L shifted)', () => {
+  const sheet = makeSheet([
+    NEW_HEADER,
+    // H already holds the rating, I..L still hold the old shifted block
+    mapRow(2, 'Pursuit - bowl', 'u1').concat(['0.0/5', '0.0/5', 0, '3.2/5', 30]),
+    mapRow(3, 'Pursuit - Note', 'u2').concat(['3.4/5', '3.4/5', 504, '3.5/5', 'no OffZone wall']),
+  ]);
+  const gas = loadGas(sheet);
+
+  const report = gas.fixShiftedColumns({ dry_run: false });
+
+  assert.equal(report.shifted, 2);
+  assert.equal(report.notesCleared, 1);
+  assert.equal(report.notesPreserved, 1);
+  assert.deepEqual(sheet.grid[1].slice(7, 12), ['0.0/5', 0, '3.2/5', 30, '']);
+  assert.deepEqual(sheet.grid[2].slice(7, 12), ['3.4/5', 504, '3.5/5', '', 'no OffZone wall']);
+});
+
 // ── Notes column, checked separately ─────────────────────────────────────────
 
 test('checkNotesColumn reports counts and ratings in Notes independently of the vote block', () => {
