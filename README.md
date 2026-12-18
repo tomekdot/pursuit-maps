@@ -1,111 +1,152 @@
-# 🏎️ Pursuit Maps Pipeline
+# Pursuit Maps Pipeline
 
-**Automated pipeline** that tracks maps from [ManiaPlanet Feedback (page 106)](https://feedback.prod.live.maniaplanet.com/votes/display/106) and syncs them to Google Sheets.
+Automated synchronization and analytics pipeline that tracks TrackMania² Pursuit maps from [ManiaPlanet Feedback (page 106)](https://feedback.prod.live.maniaplanet.com/votes/display/106), enriches metadata from ManiaExchange, and syncs map and vote data to Google Sheets with zero manual data entry.
 
-**Main goal**: when a new map appears on feedback — it's automatically added to Sheets, no manual work.
+## Architecture
 
-## ✨ What it does
-
-- 🔍 **New map detection** — compares feedback with Sheets, finds missing maps
-- 📥 **Auto-add** — new maps pushed to Sheets via GAS Web App
-- 📊 **Vote tracking** — YES/NO rating, 5-Star avg, vote counts — refreshed daily
-- 📈 **Change reports** — what changed in votes, which maps rose/fell
-- 🌙 **Periodic community reports** — weekly (~every 4 moon phases) digest: best/popular/most-improved maps, how ratings shift over time, which maps are being actively rated ("commonly played" proxy via vote growth), plus environment/mode/author breakdowns with ASCII charts
-- 🕐 **Full automation** — GitHub Actions at 5:00 UTC daily, zero manual work
-- 📅 **Sequential numbering** — column A renumbered after each sync, new maps appended at end
-
-## 🗂️ Structure
-
+```text
+ManiaPlanet Feedback (page 106) + ManiaExchange
+                      │
+                      ▼
+            pipeline/pipeline.py
+                      │
+                      ├──► Google Apps Script (PursuitMaps.gs) ──► Google Sheets
+                      └──► Snapshots & Reports (data/, reports/)
 ```
+
+## Features
+
+- **Automated Map Discovery:** Compares Feedback against the target sheet to detect missing maps, appends new entries, and keeps column `A` numbered sequentially.
+- **Daily Vote Tracking:** Updates YES/NO ratings, 5-Star averages, and vote totals while archiving time-series snapshots in `data/vote_history.json`.
+- **Daily & Periodic Reporting:** Generates daily vote-change digests (`vote_report.md`) and periodic community reports (`reports/latest_periodic.md`) covering top-rated maps, risers/fallers, rating momentum, and environment/mode/author breakdowns.
+- **Header-Safe Writes & Validation:** Resolves columns dynamically from row 1 headers (`pipeline/sheet_columns.py` in Python, `getColumnMap()` in `PursuitMaps.gs`) and enforces per-column data shapes so ratings, vote counts, and manual notes cannot overwrite each other.
+- **CI Automation:** Runs daily at **05:00 UTC** via GitHub Actions (`.github/workflows/pipeline.yml`).
+
+## Repository Structure
+
+```text
 pursuit-maps/
-├── pipeline/                    # 🚀 Main script
-│   ├── pipeline.py              # 🔧 sync + votes + report + validate + missing
-│   ├── gas_runner.py            # 📡 GAS Web App client
+├── pipeline/
+│   ├── pipeline.py              # Main CLI (sync, votes, report, validate, repair)
+│   ├── periodic_report.py       # Periodic community digest generator
+│   ├── sheet_columns.py         # Header-based column resolution and shape checks
+│   ├── gas_runner.py            # Google Apps Script Web App client
 │   └── gas-webapp/
-│       ├── PursuitMaps.gs       # ⚡ Deploy once in Sheet (Apps Script)
-│       └── README.md            # 📖 GAS setup guide
-├── data/                        # 💾 Cache and history
-│   ├── feedback_full.json       # Feedback cache (253 maps)
-│   ├── feedback_full_json       # Pipeline feedback cache (no dot)
-│   ├── vote_history.json        # Vote snapshots (time-series for trends)
-│   ├── missing_maps.json        # Missing maps report
-│   └── vote_report.md           # Change report
-├── reports/                     # 🌙 Periodic community reports
-│   ├── periodic/                # Dated reports (YYYY-MM-DD.md)
-│   └── latest_periodic.md       # Always the newest report
-├── docs/                        # 📖 Documentation
-├── assets/thumbnails/           # 🖼️ 248 map thumbnails
+│       ├── PursuitMaps.gs       # Google Apps Script deployed to the target Sheet
+│       └── README.md            # Detailed GAS deployment guide
+├── data/
+│   ├── feedback_full.json       # Cached Feedback dataset
+│   ├── feedback_full_json       # Pipeline Feedback cache
+│   ├── vote_history.json        # Time-series vote snapshots
+│   └── missing_maps.json        # Maps on Feedback missing from Sheets
+├── vote_report.md               # Latest daily vote-change report
+├── reports/
+│   ├── periodic/                # Dated community reports (YYYY-MM-DD.md)
+│   └── latest_periodic.md       # Latest community report
+├── assets/thumbnails/           # Cached map thumbnails
+├── docs/                        # Additional project documentation
 └── .github/workflows/
-    └── pipeline.yml             # ⏰ Cron: daily 5:00 UTC
+    └── pipeline.yml             # Daily scheduled workflow (05:00 UTC)
 ```
 
-## 🚀 Usage
+## Setup
+
+### 1. Prerequisites
+
+- **Python 3** (for local execution of `pipeline/*.py`)
+- Access to the target Google Sheet with Google Apps Script enabled
+
+### 2. Google Apps Script (GAS) Deployment
+
+1. Open the target Google Sheet → **Extensions → Apps Script**.
+2. Paste the contents of `pipeline/gas-webapp/PursuitMaps.gs` and save.
+3. Click **Deploy → New deployment → Web app**:
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone`
+4. Store the generated **Web app URL**:
+   - **Local runs:** save it in `pipeline/gas_url.txt`
+   - **GitHub Actions:** add it as repository secret `GAS_WEBAPP_URL`
+
+> **Important:** Whenever you update `PursuitMaps.gs`, redeploy the existing Web App via **Deploy → Manage deployments → Edit → Version: New version → Deploy**. Simply saving the file does not update the live `GAS_WEBAPP_URL`.
+
+## Usage
+
+Run all commands from the repository root:
+
+### Core Pipeline
 
 ```bash
-python3 pipeline/pipeline.py                     # Full pipeline (sync + votes + report)
-python3 pipeline/pipeline.py --action sync       # Add new maps + update votes
-python3 pipeline/pipeline.py --action votes      # Update votes only
-python3 pipeline/pipeline.py --action report     # Generate vote change report
-python3 pipeline/pipeline.py --action missing    # Report missing maps
-python3 pipeline/pipeline.py --action validate   # Data quality checks
-python3 pipeline/pipeline.py --action check-columns  # Validate sheet values against row 1 headers
-python3 pipeline/pipeline.py --action check-notes    # Validate the Notes column on its own (text only)
-python3 pipeline/pipeline.py --action repair         # Preview the column-shift repair (add --apply to run via GAS)
-python3 pipeline/pipeline.py --action repair-notes   # Preview clearing vote counts from Notes (add --apply)
-python3 pipeline/periodic_report.py --cadence weekly   # Generate weekly community report
-python3 pipeline/periodic_report.py --auto             # Only if due (use in CI)
+python3 pipeline/pipeline.py                  # Full run (sync + votes + report)
+python3 pipeline/pipeline.py --action sync    # Add new maps and update votes
+python3 pipeline/pipeline.py --action votes   # Update vote columns only
+python3 pipeline/pipeline.py --action report  # Generate vote-change report
+python3 pipeline/pipeline.py --action missing # Report maps missing from Sheets
 ```
 
-## ⚡ GAS Setup (once)
+### Validation & Quality Checks
 
-1. Open Sheet → Extensions → Apps Script
-2. Paste `pipeline/gas-webapp/PursuitMaps.gs`
-3. Deploy → New deployment → Web app
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-4. Save the Web App URL:
-   - Local: `pipeline/gas_url.txt`
-   - GitHub: Secret `GAS_WEBAPP_URL`
+```bash
+python3 pipeline/pipeline.py --action validate       # General data quality checks
+python3 pipeline/pipeline.py --action check-columns  # Validate sheet values against row 1 headers
+python3 pipeline/pipeline.py --action check-notes    # Validate Notes column (text only, no vote counts)
+```
 
-## 📋 Sheet Columns
+### Repair & Recovery
 
-| Column | Name | Source |
-|--------|------|--------|
-| A | # | Auto-numbering |
-| B | Map name | Feedback |
-| C | Author login | ManiaExchange |
-| D | Environment | ManiaExchange |
-| E | Uploaded at | ManiaExchange |
-| F | UID | Feedback |
-| G | MapType | ManiaExchange |
-| H | YN Rating | Feedback YES/NO (`X.X/5`) |
-| I | YN Votes | Feedback YES/NO (count) |
-| J | 5-Star Avg | Feedback 5 STARS (`X.X/5`) |
-| K | 5-Star Total | Feedback 5 STARS (count) |
-| L | Notes | Manual free text only (never a vote count) |
+Preview fixes in dry-run mode first, then pass `--apply` to execute via GAS:
 
-**Columns are resolved by header name from row 1**, never by hard-coded letters
-(`pipeline/sheet_columns.py` in Python, `getColumnMap()` in `PursuitMaps.gs`).
-Every write is shape-checked: ratings (`X.X/5`) may only go to YN Rating /
-5-Star Avg, vote counts only to YN Votes / 5-Star Total, and Notes accepts text
-only. Notes is validated separately (`--action check-notes`, or
-`Pursuit Maps → Check Notes column` in the sheet); leftover vote counts in Notes
-are cleared by `--action repair-notes --apply` / `Pursuit Maps → Fix Notes column only`.
+```bash
+python3 pipeline/pipeline.py --action repair                # Preview shifted-column repair
+python3 pipeline/pipeline.py --action repair --apply        # Apply shifted-column repair via GAS
+python3 pipeline/pipeline.py --action repair-notes          # Preview clearing vote counts from Notes
+python3 pipeline/pipeline.py --action repair-notes --apply  # Clear stray vote counts from Notes via GAS
+```
 
-If rows were written by an older version before the layout change, run
-`Pursuit Maps → Fix shifted YN/5-Star columns` in the sheet (after deploying the
-new `PursuitMaps.gs`) or `python3 pipeline/pipeline.py --action repair --apply`.
-The repair moves the shifted vote block one column left, clears vote counts from
-Notes, and preserves real text notes (`no OffZone wall`).
+### Periodic Community Reports
 
-## 📄 License
+```bash
+python3 pipeline/periodic_report.py --cadence weekly  # Generate weekly community digest
+python3 pipeline/periodic_report.py --auto            # Generate only if due (used in CI)
+```
 
-MIT — see [LICENSE](LICENSE)
+## Sheet Schema & Data Integrity
 
-## 🤝 Contributing
+| Column | Header | Source | Expected Format / Rules |
+|--------|--------|--------|-------------------------|
+| `A` | `#` | Auto-numbering | Sequential integer |
+| `B` | `Map name` | Feedback | Text |
+| `C` | `Author login` | ManiaExchange | Text |
+| `D` | `Environment` | ManiaExchange | Text |
+| `E` | `Uploaded at` | ManiaExchange | Datetime (`yyyy-mm-dd hh:mm:ss`) |
+| `F` | `UID` | Feedback | Map UID string |
+| `G` | `MapType` | ManiaExchange | Text |
+| `H` | `YN Rating` | Feedback YES/NO | Rating (`X.X/5`) |
+| `I` | `YN Votes` | Feedback YES/NO | Integer count |
+| `J` | `5-Star Avg` | Feedback 5-Star | Rating (`X.X/5`) |
+| `K` | `5-Star Total` | Feedback 5-Star | Integer count |
+| `L` | `Notes` | Manual | Free text only (never a vote count) |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md)
+### Safeguards
 
-## 🔒 Security
+- **Header-Driven Mapping:** Columns are resolved dynamically by row 1 header names rather than hard-coded column letters (`pipeline/sheet_columns.py` and `getColumnMap()` in `PursuitMaps.gs`).
+- **Write-Time Shape Validation:** Ratings (`X.X/5`) can only be written to `YN Rating` / `5-Star Avg`, integer counts only to `YN Votes` / `5-Star Total`, and `Notes` accepts text only.
+- **In-Sheet Maintenance Menu:** After deploying `PursuitMaps.gs`, the **Pursuit Maps** menu in Google Sheets provides quick maintenance actions:
+  - `Pursuit Maps → Check Notes column`
+  - `Pursuit Maps → Fix Notes column only`
+  - `Pursuit Maps → Fix shifted YN/5-Star columns` (migrates legacy shifted rows while preserving real notes such as `no OffZone wall`)
 
-See [SECURITY.md](SECURITY.md)
+## Automation (GitHub Actions)
+
+The workflow in `.github/workflows/pipeline.yml` runs automatically every day at **05:00 UTC**. Ensure `GAS_WEBAPP_URL` is configured in repository secrets before enabling scheduled runs.
+
+## Troubleshooting
+
+- **Changes in `PursuitMaps.gs` have no effect:** Create a **New version** under **Deploy → Manage deployments** in Apps Script; saving alone leaves the old deployment active.
+- **Column mismatch errors on `check-columns` / `check-notes`:** Run `--action repair` (or `--action repair-notes`) to preview affected rows, then re-run with `--apply` or trigger the fix from the **Pursuit Maps** menu in Google Sheets.
+- **GAS client fails locally:** Verify `pipeline/gas_url.txt` contains the active `/exec` Web App URL and that deployment access is set to `Anyone`.
+
+## Project Governance
+
+- **License:** MIT — see [LICENSE](LICENSE)
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security:** see [SECURITY.md](SECURITY.md)
