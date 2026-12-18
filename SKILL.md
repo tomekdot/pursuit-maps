@@ -62,6 +62,10 @@ python3 pipeline/pipeline.py --action sync      # Fetch + push new maps
 python3 pipeline/pipeline.py --action votes     # Update vote columns
 python3 pipeline/pipeline.py --action report    # Generate vote change report
 python3 pipeline/pipeline.py --action validate  # Data quality checks
+python3 pipeline/pipeline.py --action check-columns  # Validate sheet values against row 1 headers
+python3 pipeline/pipeline.py --action check-notes    # Validate the Notes column independently
+python3 pipeline/pipeline.py --action repair [--apply]        # Fix rows shifted one column right
+python3 pipeline/pipeline.py --action repair-notes [--apply]  # Clear leftover vote counts from Notes
 ```
 
 Requires `GAS_WEBAPP_URL` env var or `pipeline/gas_url.txt` with the GAS Web App URL.
@@ -98,11 +102,19 @@ Requires `GAS_WEBAPP_URL` env var or `pipeline/gas_url.txt` with the GAS Web App
 | E | Uploaded at | ManiaExchange |
 | F | UID | Feedback page |
 | G | MapType | ManiaExchange |
-| H | Notes | Manual |
-| I | YN Rating | Feedback YES/NO section |
-| J | YN Votes | Feedback YES/NO section |
-| K | 5-Star Avg | Feedback 5 STARS section |
-| L | 5-Star Total | Feedback 5 STARS section |
+| H | YN Rating | Feedback YES/NO section (`X.X/5`) |
+| I | YN Votes | Feedback YES/NO section (count) |
+| J | 5-Star Avg | Feedback 5 STARS section (`X.X/5`) |
+| K | 5-Star Total | Feedback 5 STARS section (count) |
+| L | Notes | Manual free text only (never a vote count) |
+
+Columns are resolved by header name from row 1 (see `pipeline/sheet_columns.py`
+and `getColumnMap()` in `PursuitMaps.gs`), not by hard-coded letters. Writers
+shape-check every value: `X.X/5` ratings only in H/J, integer counts only in
+I/K, Notes (L) text only. The Notes column is validated and repaired on its own
+(`--action check-notes`, `--action repair-notes`, or the matching `Pursuit Maps`
+menu items), and rows left shifted by the old fixed-index writer are fixed by
+`--action repair --apply` / `Pursuit Maps → Fix shifted YN/5-Star columns`.
 
 ## Key Parsing Details
 

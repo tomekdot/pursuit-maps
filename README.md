@@ -48,6 +48,10 @@ python3 pipeline/pipeline.py --action votes      # Update votes only
 python3 pipeline/pipeline.py --action report     # Generate vote change report
 python3 pipeline/pipeline.py --action missing    # Report missing maps
 python3 pipeline/pipeline.py --action validate   # Data quality checks
+python3 pipeline/pipeline.py --action check-columns  # Validate sheet values against row 1 headers
+python3 pipeline/pipeline.py --action check-notes    # Validate the Notes column on its own (text only)
+python3 pipeline/pipeline.py --action repair         # Preview the column-shift repair (add --apply to run via GAS)
+python3 pipeline/pipeline.py --action repair-notes   # Preview clearing vote counts from Notes (add --apply)
 python3 pipeline/periodic_report.py --cadence weekly   # Generate weekly community report
 python3 pipeline/periodic_report.py --auto             # Only if due (use in CI)
 ```
@@ -74,11 +78,25 @@ python3 pipeline/periodic_report.py --auto             # Only if due (use in CI)
 | E | Uploaded at | ManiaExchange |
 | F | UID | Feedback |
 | G | MapType | ManiaExchange |
-| H | Notes | Manual |
-| I | YN Rating | Feedback YES/NO |
-| J | YN Votes | Feedback YES/NO |
-| K | 5-Star Avg | Feedback 5 STARS |
-| L | 5-Star Total | Feedback 5 STARS |
+| H | YN Rating | Feedback YES/NO (`X.X/5`) |
+| I | YN Votes | Feedback YES/NO (count) |
+| J | 5-Star Avg | Feedback 5 STARS (`X.X/5`) |
+| K | 5-Star Total | Feedback 5 STARS (count) |
+| L | Notes | Manual free text only (never a vote count) |
+
+**Columns are resolved by header name from row 1**, never by hard-coded letters
+(`pipeline/sheet_columns.py` in Python, `getColumnMap()` in `PursuitMaps.gs`).
+Every write is shape-checked: ratings (`X.X/5`) may only go to YN Rating /
+5-Star Avg, vote counts only to YN Votes / 5-Star Total, and Notes accepts text
+only. Notes is validated separately (`--action check-notes`, or
+`Pursuit Maps → Check Notes column` in the sheet); leftover vote counts in Notes
+are cleared by `--action repair-notes --apply` / `Pursuit Maps → Fix Notes column only`.
+
+If rows were written by an older version before the layout change, run
+`Pursuit Maps → Fix shifted YN/5-Star columns` in the sheet (after deploying the
+new `PursuitMaps.gs`) or `python3 pipeline/pipeline.py --action repair --apply`.
+The repair moves the shifted vote block one column left, clears vote counts from
+Notes, and preserves real text notes (`no OffZone wall`).
 
 ## 📄 License
 

@@ -18,13 +18,91 @@
  *
  * USAGE:
  * - Manually: open browser and visit URL with parameter ?action=sync
- * - Local: python3 gas_webapp_runner.py
+ * - Local: python3 gas_runner.py
  * - GitHub Actions: automatically at 5:00 UTC
+ *
+ * COLUMN LAYOUT
+ * -------------
+ * The header row (row 1) is authoritative. Every writer resolves its target
+ * column from the header labels via getColumnMap(), so inserting, deleting or
+ * reordering a column can never shift the vote values again. Current layout:
+ *
+ *   A #  B Map name  C Author login  D Environment  E Uploaded at  F UID
+ *   G MapType  H YN Rating  I YN Votes  J 5-Star Avg  K 5-Star Total  L Notes
+ *
+ * Shape contract (enforced before writing, see classifyCell):
+ *   YN Rating / 5-Star Avg   -> "N.N/5"
+ *   YN Votes  / 5-Star Total -> integer vote count
+ *   Notes                    -> free text, never a count and never a rating
  */
 
 var SHEET_ID = '1PwcF1PXHnYhyE23-VPqHewkD_lcNMPIg7LXDN_NaVHQ';
 var SHEET_GID = 763170857;
 var SHEET_NAME = '';
+
+// Canonical layout, used only as a fallback when a header is missing.
+var CANONICAL_COLUMNS = [
+  ['num', '#'],
+  ['name', 'Map name'],
+  ['author', 'Author login'],
+  ['env', 'Environment'],
+  ['uploaded', 'Uploaded at'],
+  ['uid', 'UID'],
+  ['maptype', 'MapType'],
+  ['yn_rating', 'YN Rating'],
+  ['yn_votes', 'YN Votes'],
+  ['stars_avg', '5-Star Avg'],
+  ['stars_total', '5-Star Total'],
+  ['notes', 'Notes']
+];
+
+var VOTE_FIELDS = ['yn_rating', 'yn_votes', 'stars_avg', 'stars_total'];
+var REPAIR_FIELDS = ['yn_rating', 'yn_votes', 'stars_avg', 'stars_total', 'notes'];
+
+var RATING_RE = /^\d{1,2}(?:[.,]\d+)?\s*\/\s*5$/;
+var COUNT_RE = /^\d+(?:\.0+)?$/;
+
+var EXPECTED_KIND = {
+  yn_rating: 'rating',
+  yn_votes: 'count',
+  stars_avg: 'rating',
+  stars_total: 'count',
+  notes: 'text'
+};
+
+/**
+ * Normalise a header label to a comparable key ('5-Star Avg' -> '5staravg').
+ */
+function normaliseHeader(label) {
+  var s = String(label === null || label === undefined ? '' : label).trim().toLowerCase();
+  if (s.charAt(0) === '#') return 'num';
+  return s.replace(/[^a-z0-9]+/g, '');
+}
+
+var HEADER_ALIASES = (function () {
+  var aliases = {
+    num: ['#', 'num', 'no', 'nr', 'row', 'index', 'number'],
+    name: ['Map name', 'Name', 'Map', 'Title'],
+    author: ['Author login', 'Author', 'Creator', 'Mapper'],
+    env: ['Environment', 'Env'],
+    uploaded: ['Uploaded at', 'Uploaded', 'Upload date'],
+    uid: ['UID', 'Map UID'],
+    maptype: ['MapType', 'Map type', 'Type'],
+    yn_rating: ['YN Rating', 'Yes/No Rating', 'YN'],
+    yn_votes: ['YN Votes', 'Yes/No Votes', 'YN Vote Count'],
+    stars_avg: ['5-Star Avg', '5 Star Avg', '5-Star Average', '5 Star Average', '5\u2605 Avg'],
+    stars_total: ['5-Star Total', '5 Star Total', '5-Star Votes', '5 Star Votes', '5\u2605 Total'],
+    notes: ['Notes', 'Note', 'Comments', 'Comment']
+  };
+  var map = {};
+  for (var field in aliases) {
+    if (!aliases.hasOwnProperty(field)) continue;
+    for (var i = 0; i < aliases[field].length; i++) {
+      map[normaliseHeader(aliases[field][i])] = field;
+    }
+  }
+  return map;
+})();
 
 /**
  * Handle HTTP GET requests
@@ -41,10 +119,18 @@ function doGet(e) {
   if (action === 'ping') {
     var ss = SpreadsheetApp.openById(SHEET_ID);
     var sheet = getSheet(ss);
+    var map = getColumnMap(sheet);
     return ContentService.createTextOutput(JSON.stringify({
       status: 'ok',
       sheet: sheet.getName(),
-      rows: sheet.getLastRow()
+      rows: sheet.getLastRow(),
+      columns: map,
+      missingHeaders: map.missing,
+      voteProblems: checkVoteColumns().problems,
+      notesReport: (function () {
+        var n = checkNotesColumn();
+        return { column: n.column, problemCount: n.problemCount, textNotes: n.textNotes };
+      })()
     })).setMimeType(ContentService.MimeType.JSON);
   }
 
@@ -126,6 +212,14 @@ function doPost(e) {
     result = addHeaders();
   } else if (action === 'sort' || action === 'renumber') {
     result = renumberColumnA();
+  } else if (action === 'fix_columns' || action === 'repair_votes') {
+    result = fixShiftedColumns(payload);
+  } else if (action === 'check_columns') {
+    result = checkVoteColumns();
+  } else if (action === 'check_notes') {
+    result = checkNotesColumn();
+  } else if (action === 'fix_notes') {
+    result = fixNotesColumn(payload);
   } else {
     result = { status: 'error', message: 'Unknown action: ' + action };
   }
@@ -141,6 +235,10 @@ function onOpen(e) {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Pursuit Maps')
     .addItem('Setup headers', 'addHeaders')
+    .addItem('Fix shifted YN/5-Star columns', 'fixShiftedColumns')
+    .addItem('Check vote columns', 'showVoteColumnReport')
+    .addItem('Check Notes column', 'showNotesColumnReport')
+    .addItem('Fix Notes column only', 'fixNotesColumn')
     .addItem('Sort by Uploaded At', 'sortSheetByUploaded')
     .addToUi();
 }
@@ -170,21 +268,77 @@ function getSheet(ss) {
 }
 
 /**
+ * Read row 1 and return 1-based column numbers for every logical field.
+ *
+ * Header labels win. Only headers that are missing fall back to the canonical
+ * position, and their labels are reported in `missing` so a caller can warn.
+ */
+function getColumnMap(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), CANONICAL_COLUMNS.length);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+
+  var map = { totalCols: lastCol };
+  for (var i = 0; i < CANONICAL_COLUMNS.length; i++) {
+    map[CANONICAL_COLUMNS[i][0]] = i + 1;
+  }
+
+  var missing = [];
+  var seen = {};
+  for (var c = 0; c < headers.length; c++) {
+    var field = HEADER_ALIASES[normaliseHeader(headers[c])];
+    if (!field || seen[field]) continue;
+    seen[field] = true;
+    map[field] = c + 1;
+  }
+  for (var j = 0; j < CANONICAL_COLUMNS.length; j++) {
+    if (!seen[CANONICAL_COLUMNS[j][0]]) missing.push(CANONICAL_COLUMNS[j][1]);
+  }
+  map.missing = missing;
+  return map;
+}
+
+/**
+ * Classify a cell value: 'empty' | 'rating' | 'count' | 'text'.
+ */
+function classifyCell(value) {
+  if (value === null || value === undefined) return 'empty';
+  if (typeof value === 'boolean') return 'text';
+  if (typeof value === 'number') {
+    return (isFinite(value) && Math.floor(value) === value) ? 'count' : 'text';
+  }
+  var s = String(value).trim();
+  if (!s) return 'empty';
+  if (RATING_RE.test(s)) return 'rating';
+  if (COUNT_RE.test(s)) return 'count';
+  return 'text';
+}
+
+/**
+ * Shape problems for one vote block, e.g.
+ * ["yn_votes='3.4/5' looks like rating, expected count"].
+ */
+function rowProblems(values) {
+  var problems = [];
+  for (var i = 0; i < REPAIR_FIELDS.length; i++) {
+    var field = REPAIR_FIELDS[i];
+    if (!values.hasOwnProperty(field)) continue;
+    var kind = classifyCell(values[field]);
+    if (kind === 'empty' || kind === EXPECTED_KIND[field]) continue;
+    problems.push(field + '=' + JSON.stringify(values[field]) +
+                  ' looks like ' + kind + ', expected ' + EXPECTED_KIND[field]);
+  }
+  return problems;
+}
+
+/**
  * Main sync: add new rows + fill empty cells
  *
  * Expected payload:
  * {
  *   "action": "sync",
  *   "maps": [
- *     {
- *       "uid": "...",
- *       "name": "...",
- *       "author": "...",
- *       "env": "...",
- *       "uploaded": "...",
- *       "maptype": "...",
- *       "notes": "..."
- *     }
+ *     { "uid": "...", "name": "...", "author": "...", "env": "...",
+ *       "uploaded": "...", "maptype": "...", "notes": "..." }
  *   ],
  *   "existing": {
  *     "UID": { "row": 5, "fill": { "C": "author", "D": "Valley" } }
@@ -194,6 +348,7 @@ function getSheet(ss) {
 function performSync(payload) {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = getSheet(ss);
+  var colMap = getColumnMap(sheet);
 
   var newMaps = payload.maps || [];
   var existing = payload.existing || {};
@@ -203,11 +358,9 @@ function performSync(payload) {
   var filled = 0;
   var errors = [];
 
-  // Column mapping: A=1(#), B=2(name), C=3(author), D=4(env), E=5(uploaded),
-  //                  F=6(uid), G=7(maptype), H=8(notes), I=9(yn_rating),
-  //                  J=10(yn_votes), K=11(stars_avg), L=12(stars_total)
-
-  // 1. Add new rows
+  // 1. Add new rows. Only the static data block A..G is written, so the vote
+  //    columns and Notes are never touched by an insert (Notes is written
+  //    separately, into the column its header points at).
   if (newMaps.length > 0) {
     var startRow = lastRow + 1;
     var numRows = newMaps.length;
@@ -222,13 +375,12 @@ function performSync(payload) {
         m.env || '',
         m.uploaded || '',
         m.uid || '',
-        m.maptype || '',
-        m.notes || ''
+        m.maptype || ''
       ]);
     }
 
     try {
-      var range = sheet.getRange(startRow, 1, numRows, 8);
+      var range = sheet.getRange(startRow, 1, numRows, 7);
       range.setValues(values);
       // Set column E format to datetime so Sheets treats it as Date
       sheet.getRange(startRow, 5, numRows, 1)
@@ -237,9 +389,21 @@ function performSync(payload) {
     } catch(e) {
       errors.push('Failed to add rows: ' + e.message);
     }
+
+    // Notes for brand-new rows go to the header-resolved Notes column.
+    for (var n = 0; n < newMaps.length; n++) {
+      var notes = newMaps[n].notes;
+      if (notes === undefined || notes === null || notes === '') continue;
+      try {
+        sheet.getRange(startRow + n, colMap.notes).setValue(notes);
+      } catch(e) {
+        errors.push('Failed to write notes R' + (startRow + n) + ': ' + e.message);
+      }
+    }
   }
 
   // 2. Fill empty cells in existing rows
+  var fieldByLetter = { B: 'name', C: 'author', D: 'env', E: 'uploaded', G: 'maptype' };
   var cellUpdates = [];
   for (var uid in existing) {
     if (!existing.hasOwnProperty(uid)) continue;
@@ -249,7 +413,9 @@ function performSync(payload) {
 
     for (var col in fill) {
       if (!fill.hasOwnProperty(col)) continue;
-      var colNum = col.charCodeAt(0) - 'A'.charCodeAt(0) + 1;
+      var colNum = fieldByLetter[col]
+        ? colMap[fieldByLetter[col]]
+        : (col.charCodeAt(0) - 'A'.charCodeAt(0) + 1);
       cellUpdates.push({
         row: row,
         col: colNum,
@@ -275,48 +441,59 @@ function performSync(payload) {
     sheetName: SHEET_NAME,
     newRowsAdded: added,
     cellsFilled: filled,
+    columns: colMap,
     errors: errors,
     totalRows: sheet.getLastRow()
   };
 }
 
 /**
- * Update vote columns (I, J, K, L) for existing rows
+ * Update the vote columns of existing rows.
+ *
+ * Columns come from the header row, and every value is shape-checked before
+ * it is written: a rating can only go to YN Rating / 5-Star Avg, a vote count
+ * only to YN Votes / 5-Star Total, and nothing is ever written to Notes.
  *
  * Expected payload:
  * {
  *   "action": "votes",
  *   "votes": {
- *     "UID": {
- *       "yn_rating": "3.5/5",
- *       "yn_votes": "42",
- *       "stars_avg": "4.2/5",
- *       "stars_total": "565"
- *     }
+ *     "UID": { "yn_rating": "3.5/5", "yn_votes": "42",
+ *              "stars_avg": "4.2/5", "stars_total": "565" }
  *   },
- *   "uid_to_row": { "UID": 5 }
+ *   "uid_to_row": { "UID": 5 }        // optional, rebuilt from column F if empty
  * }
  */
 function updateVotes(payload) {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = getSheet(ss);
+  var colMap = getColumnMap(sheet);
 
   var votes = payload.votes || {};
   var uidToRow = payload.uid_to_row || {};
+  var dryRun = payload.dry_run === true;
 
-  // Build UID to row mapping from current sheet if not provided
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return { status: 'ok', updated: 0, skipped: 0, changed: 0, errors: [] };
+  }
+
+  // Read the used block once: building the UID index and comparing against the
+  // current values means only cells whose value really changed are written.
+  var width = Math.max(sheet.getLastColumn(), colMap.totalCols);
+  var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+
   if (Object.keys(uidToRow).length === 0) {
-    var dataRange = sheet.getDataRange();
-    var data = dataRange.getValues();
-    for (var i = 1; i < data.length; i++) {  // skip header
-      if (data[i][5]) {  // column F = UID
-        uidToRow[data[i][5]] = i + 1;  // 1-based row
-      }
+    for (var i = 0; i < data.length; i++) {
+      var uidCell = data[i][colMap.uid - 1];
+      if (uidCell) uidToRow[uidCell] = i + 2;
     }
   }
 
   var updated = 0;
   var skipped = 0;
+  var rejected = 0;
+  var changes = [];
   var errors = [];
 
   for (var uid in votes) {
@@ -329,22 +506,43 @@ function updateVotes(payload) {
     }
 
     var v = votes[uid];
-    try {
-      // Column I (9) = YN Rating
-      if (v.yn_rating) sheet.getRange(row, 9).setValue(v.yn_rating);
-      // Column J (10) = YN Votes
-      if (v.yn_votes !== undefined && v.yn_votes !== '') {
-        sheet.getRange(row, 10).setValue(v.yn_votes);
+    var rowErrors = [];
+    var rowChanges = [];
+
+    for (var f = 0; f < VOTE_FIELDS.length; f++) {
+      var field = VOTE_FIELDS[f];
+      var value = v[field];
+      if (value === undefined || value === null || value === '') continue;
+
+      var kind = classifyCell(value);
+      if (kind !== EXPECTED_KIND[field]) {
+        rowErrors.push(field + '=' + JSON.stringify(value) + ' looks like ' +
+                       kind + ', expected ' + EXPECTED_KIND[field]);
+        continue;
       }
-      // Column K (11) = 5-Star Avg
-      if (v.stars_avg) sheet.getRange(row, 11).setValue(v.stars_avg);
-      // Column L (12) = 5-Star Total
-      if (v.stars_total !== undefined && v.stars_total !== '') {
-        sheet.getRange(row, 12).setValue(v.stars_total);
+
+      var col = colMap[field];
+      var current = data[row - 2][col - 1];
+      if (String(current) !== String(value)) {
+        rowChanges.push({ row: row, col: col, value: value });
       }
-      updated++;
-    } catch(e) {
-      errors.push('R' + row + ': ' + e.message);
+    }
+
+    if (rowErrors.length) {
+      // Reject the whole row: never write half of a row's vote block.
+      rejected++;
+      errors.push('R' + row + ': ' + rowErrors.join('; '));
+      continue;
+    }
+    for (var rc = 0; rc < rowChanges.length; rc++) {
+      changes.push(rowChanges[rc]);
+    }
+    updated++;
+  }
+
+  if (!dryRun) {
+    for (var c = 0; c < changes.length; c++) {
+      sheet.getRange(changes[c].row, changes[c].col).setValue(changes[c].value);
     }
   }
 
@@ -352,8 +550,379 @@ function updateVotes(payload) {
     status: 'ok',
     updated: updated,
     skipped: skipped,
+    rejected: rejected,
+    changed: changes.length,
+    dryRun: dryRun,
+    columns: colMap,
     errors: errors
   };
+}
+
+/**
+ * Plan the repair of one row's vote block.
+ *
+ * Returns null when the row is already correct, otherwise
+ * { action, changes, notesPreserved } where action is
+ * 'shift_left' | 'clear_notes' | 'unrecognised'.
+ */
+function planRepairRow(values) {
+  var current = {};
+  var kinds = {};
+  for (var i = 0; i < REPAIR_FIELDS.length; i++) {
+    var field = REPAIR_FIELDS[i];
+    current[field] = values[field];
+    kinds[field] = classifyCell(values[field]);
+  }
+
+  if (rowProblems(current).length === 0) return null;
+
+  // Legacy layout: the vote block sits one column to the right, i.e. the
+  // block [I, J, K, L] holds [rating, count, rating, count]. Column H can be
+  // empty, hold a stray count (junk "0" next to the shifted block) or a real
+  // text note from the very first layout (Notes in H).
+  var avgOk = (kinds.stars_avg === 'empty' || kinds.stars_avg === 'count');
+  var totalOk = (kinds.stars_total === 'empty' || kinds.stars_total === 'rating');
+  var headOk = (kinds.yn_rating === 'empty' || kinds.yn_rating === 'count' || kinds.yn_rating === 'text');
+  var tailOk = (kinds.notes === 'empty' || kinds.notes === 'count' || kinds.notes === 'text');
+  if (kinds.yn_votes === 'rating' && avgOk && totalOk && headOk && tailOk) {
+    var noteFromH = kinds.yn_rating === 'text' ? current.yn_rating : '';
+    var noteFromL = kinds.notes === 'text' ? current.notes : '';
+    var mergedNote;
+    if (noteFromH && noteFromL) {
+      mergedNote = noteFromH + ' | ' + noteFromL;
+    } else {
+      mergedNote = noteFromH || noteFromL;
+    }
+    var noteIsText = !!mergedNote;
+    var shifted = {
+      yn_rating: current.yn_votes,
+      yn_votes: current.stars_avg,
+      stars_avg: current.stars_total,
+      // A real note is never consumed as a vote count.
+      stars_total: kinds.notes === 'count' ? current.notes : '',
+      notes: mergedNote
+    };
+    if (rowProblems(shifted).length === 0) {
+      var changes = {};
+      for (var f = 0; f < REPAIR_FIELDS.length; f++) {
+        var key = REPAIR_FIELDS[f];
+        if (String(shifted[key]) !== String(current[key])) {
+          changes[key] = shifted[key];
+        }
+      }
+      return {
+        action: 'shift_left',
+        changes: changes,
+        notesPreserved: noteIsText,
+        notesCleared: kinds.notes === 'count'
+      };
+    }
+  }
+
+  // A vote count can never be a legitimate note; it is a mis-shifted value.
+  if (kinds.notes === 'count') {
+    return {
+      action: 'clear_notes',
+      changes: { notes: '' },
+      notesPreserved: false,
+      notesCleared: true
+    };
+  }
+
+  // Anything else is left untouched; the next votes refresh rewrites it.
+  return { action: 'unrecognised', changes: {}, notesPreserved: false, notesCleared: false };
+}
+
+/**
+ * One-time safe repair for rows written by the old hard-coded column indices:
+ * YN Rating in I, YN Votes in J, 5-Star Avg in K, 5-Star Total in L (Notes).
+ *
+ * Values are moved one column left into H..K, real text notes in L are kept,
+ * stray vote counts in L are cleared, and every repaired row is re-validated
+ * before it is written. Rows that cannot be recognised are reported and left
+ * untouched.
+ *
+ * Call from the sheet menu ("Fix shifted YN/5-Star columns") or POST
+ * {"action": "fix_columns", "dry_run": true} for a preview.
+ */
+function fixShiftedColumns(payload) {
+  payload = payload || {};
+  var dryRun = payload.dry_run === true;
+
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getSheet(ss);
+  var colMap = getColumnMap(sheet);
+
+  var report = {
+    status: 'ok',
+    dryRun: dryRun,
+    shifted: 0,
+    notesPreserved: 0,
+    notesCleared: 0,
+    unrecognised: 0,
+    changes: 0,
+    columns: colMap,
+    missingHeaders: colMap.missing,
+    examples: [],
+    unrecognisedRows: []
+  };
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return report;
+
+  var width = Math.max(sheet.getLastColumn(), colMap.totalCols);
+  var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+  var pending = [];
+
+  for (var i = 0; i < data.length; i++) {
+    var rowNo = i + 2;
+    var values = {};
+    for (var f = 0; f < REPAIR_FIELDS.length; f++) {
+      var field = REPAIR_FIELDS[f];
+      var col = colMap[field];
+      var raw = data[i][col - 1];
+      values[field] = (raw === null || raw === undefined) ? '' : raw;
+    }
+
+    var plan = planRepairRow(values);
+    if (!plan) continue;
+
+    if (plan.action === 'shift_left') {
+      report.shifted++;
+      if (plan.notesPreserved) report.notesPreserved++;
+      if (plan.notesCleared) report.notesCleared++;
+    } else if (plan.action === 'clear_notes') {
+      report.notesCleared++;
+    } else {
+      report.unrecognised++;
+      if (report.unrecognisedRows.length < 20) report.unrecognisedRows.push(rowNo);
+      continue;
+    }
+
+    for (var key in plan.changes) {
+      if (!plan.changes.hasOwnProperty(key)) continue;
+      pending.push({ row: rowNo, col: colMap[key], value: plan.changes[key] });
+      report.changes++;
+      if (report.examples.length < 10) {
+        report.examples.push({
+          row: rowNo,
+          field: key,
+          from: values[key],
+          to: plan.changes[key]
+        });
+      }
+    }
+  }
+
+  if (!dryRun) {
+    for (var p = 0; p < pending.length; p++) {
+      sheet.getRange(pending[p].row, pending[p].col).setValue(pending[p].value);
+    }
+  }
+
+  return report;
+}
+
+/**
+ * Validation only: list every row whose vote block does not match its headers.
+ */
+function checkVoteColumns() {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getSheet(ss);
+  var colMap = getColumnMap(sheet);
+
+  var result = {
+    status: 'ok',
+    columns: colMap,
+    missingHeaders: colMap.missing,
+    problems: [],
+    problemCount: 0,
+    legacyRows: 0
+  };
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return result;
+
+  var width = Math.max(sheet.getLastColumn(), colMap.totalCols);
+  var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+
+  for (var i = 0; i < data.length; i++) {
+    var uid = data[i][colMap.uid - 1];
+    if (!uid) continue;
+
+    var values = {};
+    for (var f = 0; f < REPAIR_FIELDS.length; f++) {
+      var field = REPAIR_FIELDS[f];
+      var raw = data[i][colMap[field] - 1];
+      values[field] = (raw === null || raw === undefined) ? '' : raw;
+    }
+
+    var plan = planRepairRow(values);
+    if (plan && plan.action === 'shift_left') {
+      result.legacyRows++;
+      if (result.problems.length < 50) {
+        result.problems.push('R' + (i + 2) + ': vote block shifted one column right');
+      }
+    } else if (plan) {
+      var found = rowProblems(values);
+      for (var k = 0; k < found.length && result.problems.length < 50; k++) {
+        result.problems.push('R' + (i + 2) + ': ' + found[k]);
+      }
+    }
+  }
+
+  result.problemCount = result.problems.length;
+  return result;
+}
+
+/**
+ * Menu wrapper: show the validation report in a dialog.
+ */
+function showVoteColumnReport() {
+  var result = checkVoteColumns();
+  var msg = result.problemCount === 0 && result.legacyRows === 0
+    ? 'Vote columns look correct (H..K ratings/counts, Notes in L).'
+    : 'Rows needing repair: ' + result.legacyRows +
+      '\nOther problems: ' + result.problemCount +
+      '\n\n' + result.problems.slice(0, 20).join('\n');
+  SpreadsheetApp.getUi().alert(msg);
+}
+
+/**
+ * 0-based column index -> spreadsheet letter (7 -> 'H').
+ */
+function colLetter(index) {
+  var letters = '';
+  while (index > 0) {
+    var rem = (index - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    index = Math.floor((index - 1) / 26);
+  }
+  return letters;
+}
+
+/**
+ * Validation only, Notes column on its own.
+ *
+ * Notes must be free text. A vote count (505) or a rating ("3.4/5") sitting in
+ * that column is a leftover from the shifted write; it is reported here
+ * separately from the vote columns so Notes can be checked on its own.
+ */
+function checkNotesColumn() {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getSheet(ss);
+  var colMap = getColumnMap(sheet);
+
+  var result = {
+    status: 'ok',
+    column: colLetter(colMap.notes),
+    problems: [],
+    problemCount: 0,
+    numericNotes: 0,
+    ratingNotes: 0,
+    textNotes: 0
+  };
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return result;
+
+  var width = Math.max(sheet.getLastColumn(), colMap.totalCols);
+  var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+
+  for (var i = 0; i < data.length; i++) {
+    if (!data[i][colMap.uid - 1]) continue;
+    var raw = data[i][colMap.notes - 1];
+    var kind = classifyCell(raw);
+
+    if (kind === 'empty') continue;
+    if (kind === 'text') {
+      result.textNotes++;
+      continue;
+    }
+    if (kind === 'count') result.numericNotes++;
+    else result.ratingNotes++;
+    if (result.problems.length < 50) {
+      result.problems.push('R' + (i + 2) + ': Notes=' + JSON.stringify(raw) +
+                           ' looks like ' + kind + ', expected text');
+    }
+  }
+
+  result.problemCount = result.problems.length;
+  return result;
+}
+
+/**
+ * Menu wrapper: show the Notes-only validation report.
+ */
+function showNotesColumnReport() {
+  var result = checkNotesColumn();
+  var msg = result.problemCount === 0
+    ? 'Notes column (' + result.column + ') is clean: ' +
+      result.textNotes + ' text note(s).'
+    : 'Notes problems: ' + result.problemCount +
+      ' (vote counts: ' + result.numericNotes +
+      ', ratings: ' + result.ratingNotes + ')\n\n' +
+      result.problems.slice(0, 20).join('\n');
+  SpreadsheetApp.getUi().alert(msg);
+}
+
+/**
+ * Repair the Notes column only, leaving the vote columns untouched.
+ *
+ * A vote count in Notes is always a leftover from the shifted write, so it is
+ * cleared. A rating-looking value is reported but NOT deleted: it is
+ * ambiguous, so it needs a human decision.
+ */
+function fixNotesColumn(payload) {
+  payload = payload || {};
+  var dryRun = payload.dry_run === true;
+
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getSheet(ss);
+  var colMap = getColumnMap(sheet);
+
+  var report = {
+    status: 'ok',
+    dryRun: dryRun,
+    column: colLetter(colMap.notes),
+    cleared: 0,
+    leftForReview: 0,
+    textNotes: 0,
+    examples: [],
+    reviewRows: []
+  };
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return report;
+
+  var width = Math.max(sheet.getLastColumn(), colMap.totalCols);
+  var data = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+
+  for (var i = 0; i < data.length; i++) {
+    var rowNo = i + 2;
+    if (!data[i][colMap.uid - 1]) continue;
+
+    var raw = data[i][colMap.notes - 1];
+    var kind = classifyCell(raw);
+
+    if (kind === 'empty') continue;
+    if (kind === 'text') {
+      report.textNotes++;
+      continue;
+    }
+    if (kind === 'count') {
+      report.cleared++;
+      if (report.examples.length < 10) {
+        report.examples.push({ row: rowNo, value: raw });
+      }
+      if (!dryRun) sheet.getRange(rowNo, colMap.notes).setValue('');
+    } else {
+      report.leftForReview++;
+      if (report.reviewRows.length < 20) report.reviewRows.push(rowNo);
+    }
+  }
+
+  return report;
 }
 
 /**
@@ -385,8 +954,9 @@ function sortSheetByUploaded() {
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) return { status: 'ok', message: 'Nothing to sort' };
 
+  var width = Math.max(sheet.getLastColumn(), 12);
   // Collect rows 2..lastRow with parsed date from column E
-  var rows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
+  var rows = sheet.getRange(2, 1, lastRow - 1, width).getValues();
   var parsed = rows.map(function(row, i) {
     var raw = row[4]; // column E (0-indexed: 4)
     var d = null;
@@ -410,7 +980,7 @@ function sortSheetByUploaded() {
 
   // Write back in sorted order
   var sortedValues = parsed.map(function(p) { return p.row; });
-  sheet.getRange(2, 1, sortedValues.length, 12).setValues(sortedValues);
+  sheet.getRange(2, 1, sortedValues.length, width).setValues(sortedValues);
 
   // Re-number column A (row numbers) after sort
   for (var s = 0; s < sortedValues.length; s++) {
@@ -421,23 +991,33 @@ function sortSheetByUploaded() {
 }
 
 /**
- * Add the new column headers if they don't exist
+ * Add the vote headers if they don't exist (H=YN Rating .. L=Notes).
  * POST with: {"action": "setup"}
  */
 function addHeaders() {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = getSheet(ss);
-  var headers = sheet.getRange('A1:L1').getValues()[0];
+  var lastCol = Math.max(sheet.getLastColumn(), CANONICAL_COLUMNS.length);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
 
-  var colI = headers[8];  // 0-indexed: 8 = column I
-  var colJ = headers[9];
-  var colK = headers[10];
-  var colL = headers[11];
+  var present = {};
+  for (var c = 0; c < headers.length; c++) {
+    var field = HEADER_ALIASES[normaliseHeader(headers[c])];
+    if (field) present[field] = true;
+  }
 
-  if (!colI) sheet.getRange('I1').setValue('YN Rating');
-  if (!colJ) sheet.getRange('J1').setValue('YN Votes');
-  if (!colK) sheet.getRange('K1').setValue('5-Star Avg');
-  if (!colL) sheet.getRange('L1').setValue('5-Star Total');
+  var written = [];
+  for (var i = 0; i < CANONICAL_COLUMNS.length; i++) {
+    var key = CANONICAL_COLUMNS[i][0];
+    var label = CANONICAL_COLUMNS[i][1];
+    if (present[key]) continue;
+    sheet.getRange(1, i + 1).setValue(label);
+    written.push(label);
+  }
 
-  return { status: 'ok', message: 'Headers added/verified' };
+  return {
+    status: 'ok',
+    message: 'Headers added/verified',
+    written: written
+  };
 }

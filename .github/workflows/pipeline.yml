@@ -19,6 +19,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Run tests
+        run: |
+          python3 -m unittest discover -s pipeline/tests -v
+          node --test pipeline/gas-webapp/test_pursuit_maps.js
+
       - name: Fetch feedback + MX -> Sheet (GAS)
         env:
           GAS_WEBAPP_URL: ${{ secrets.GAS_WEBAPP_URL }}
@@ -32,6 +37,13 @@ jobs:
         env:
           GAS_WEBAPP_URL: ${{ secrets.GAS_WEBAPP_URL }}
         run: python3 pipeline/pipeline.py --action votes
+
+      - name: Check column layout and Notes column
+        if: success()
+        continue-on-error: true
+        run: |
+          python3 pipeline/pipeline.py --action check-columns
+          python3 pipeline/pipeline.py --action check-notes
 
       - name: Generate report
         if: success()

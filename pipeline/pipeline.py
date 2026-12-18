@@ -6,10 +6,14 @@ Single script that fetches data from ManiaPlanet Feedback and ManiaExchange,
 compares with Google Sheets, and pushes updates via GAS Web App.
 
 Actions:
-    sync    — fetch feedback + MX, compare with sheet, push new/changed maps
-    votes   — update vote columns (YN Rating, 5-Star) in existing sheet rows
-    report  — compare current votes with previous snapshot, generate report
-    validate — run data quality checks, print summary
+    sync          — fetch feedback + MX, compare with sheet, push new/changed maps
+    votes         — update vote columns (YN Rating, 5-Star) in existing sheet rows
+    report        — compare current votes with previous snapshot, generate report
+    validate      — run data quality checks, print summary
+    check-columns — assert sheet values match their header row (H..K votes, L Notes)
+    check-notes   — validate the Notes column on its own (text only, never counts)
+    repair        — preview/apply the fix for rows shifted one column right (--apply)
+    repair-notes  — preview/apply clearing leftover vote counts from Notes (--apply)
 
 Usage:
     python3 pipeline.py                  # run sync + votes + report
@@ -31,6 +35,41 @@ import time
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+
+try:  # script mode: python3 pipeline/pipeline.py
+    from sheet_columns import (
+        CANONICAL_LABEL,
+        REPAIR_FIELDS,
+        VOTE_FIELDS,
+        ColumnLayoutError,
+        col_letter,
+        header_problems,
+        notes_problems,
+        plan_notes_repair,
+        plan_repair,
+        resolve_columns,
+        summarise_notes,
+        summarise_plan,
+        validate_row,
+        vote_values,
+    )
+except ImportError:  # package mode: python3 -m pipeline.pipeline
+    from pipeline.sheet_columns import (
+        CANONICAL_LABEL,
+        REPAIR_FIELDS,
+        VOTE_FIELDS,
+        ColumnLayoutError,
+        col_letter,
+        header_problems,
+        notes_problems,
+        plan_notes_repair,
+        plan_repair,
+        resolve_columns,
+        summarise_notes,
+        summarise_plan,
+        validate_row,
+        vote_values,
+    )
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 
@@ -162,38 +201,81 @@ def fetch_feedback():
 
 # ── Fetch: Google Sheets ────────────────────────────────────────────────────
 
-def fetch_sheet():
-    """Fetch current sheet data via gviz API."""
+def _cell_text(values, index):
+    """Plain text for a raw cell (numbers lose the trailing .0)."""
+    if index >= len(values):
+        return ""
+    value = values[index]
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
+def fetch_sheet_table():
+    """Fetch the sheet via gviz -> (header_labels, rows).
+
+    Each row is a plain list of cell values. Returns (None, None) on failure.
+    """
     raw = http_get(SHEET_API)
     if not raw:
-        return None
+        return None, None
     try:
         data = json.loads(raw.split("(", 1)[1].rsplit(");", 1)[0])
     except (IndexError, json.JSONDecodeError):
-        return None
+        return None, None
 
-    rows = data.get("table", {}).get("rows", [])
-    maps = []
-    for row in rows:
+    table = data.get("table", {})
+    labels = [col.get("label", "") for col in table.get("cols", [])]
+    rows = []
+    for row in table.get("rows", []):
         cells = row.get("c", [])
-        def gc(idx):
-            if idx < len(cells) and cells[idx]:
-                v = cells[idx].get("v")
-                if v is None:
-                    return ""
-                return str(v).strip()
-            return ""
-        uid = gc(5)
-        if uid:
-            maps.append({
-                "uid": uid,
-                "name": gc(1),
-                "author": gc(2),
-                "env": gc(3),
-                "maptype": gc(6),
-                "notes": gc(7),
-            })
+        values = []
+        for cell in cells:
+            if not cell:
+                values.append("")
+                continue
+            value = cell.get("v")
+            values.append("" if value is None else value)
+        rows.append(values)
+    return labels, rows
+
+
+def fetch_sheet():
+    """Fetch current sheet data via gviz, resolving columns from row 1."""
+    labels, rows = fetch_sheet_table()
+    if rows is None:
+        return None
+    columns = resolve_columns(labels)
+    maps = []
+    for i, values in enumerate(rows):
+        uid = _cell_text(values, columns["uid"])
+        if not uid:
+            continue
+        maps.append({
+            "uid": uid,
+            "name": _cell_text(values, columns["name"]),
+            "author": _cell_text(values, columns["author"]),
+            "env": _cell_text(values, columns["env"]),
+            "maptype": _cell_text(values, columns["maptype"]),
+            "notes": _cell_text(values, columns["notes"]),
+            "row": i + 2,
+        })
     return maps
+
+
+def _sheet_vote_rows(labels, rows):
+    """Yield (sheet_row, vote_values, notes_value) for every data row."""
+    columns = resolve_columns(labels)
+    out = []
+    for i, values in enumerate(rows):
+        uid = _cell_text(values, columns["uid"])
+        if not uid:
+            continue
+        votes = vote_values(values, columns)
+        out.append((i + 2, votes, votes["notes"]))
+    return out
 
 
 # ── Fetch: ManiaExchange ────────────────────────────────────────────────────
@@ -308,6 +390,25 @@ def action_sync():
 
 # ── Action: votes ───────────────────────────────────────────────────────────
 
+def build_votes_payload(feedback):
+    """Build the GAS `votes` payload from feedback entries.
+
+    Shapes are contractual (checked by sheet_columns.validate_row):
+    ratings are "N.N/5", vote counts are plain integers.
+    """
+    votes = {}
+    for m in feedback:
+        yn_r = m.get("yn_rating", 0) or 0
+        st_a = m.get("stars_avg", 0) or 0
+        votes[m["uid"]] = {
+            "yn_rating": "{:.1f}/5".format(yn_r),
+            "yn_votes": str(int(m.get("yn_votes", 0) or 0)),
+            "stars_avg": "{:.1f}/5".format(st_a),
+            "stars_total": str(int(m.get("stars_total", 0) or 0)),
+        }
+    return votes
+
+
 def action_votes(feedback=None):
     """Update vote columns in existing sheet rows via GAS."""
     if feedback is None:
@@ -320,16 +421,7 @@ def action_votes(feedback=None):
             return False
 
     # Build votes payload for ALL maps
-    votes = {}
-    for m in feedback:
-        yn_r = m.get("yn_rating", 0) or 0
-        st_a = m.get("stars_avg", 0) or 0
-        votes[m["uid"]] = {
-            "yn_rating": "{:.1f}/5".format(yn_r),
-            "yn_votes": str(int(m.get("yn_votes", 0) or 0)),
-            "stars_avg": "{:.1f}/5".format(st_a),
-            "stars_total": str(int(m.get("stars_total", 0) or 0)),
-        }
+    votes = build_votes_payload(feedback)
 
     payload = {"action": "votes", "votes": votes, "uid_to_row": {}}
     log(f"Sending votes for {len(votes)} maps to GAS...")
@@ -541,14 +633,142 @@ def action_validate():
     return len(errors) == 0
 
 
+# ── Action: check-columns / check-notes / repair ────────────────────────────
+
+VOTE_HEADER_FIELDS = ("yn_rating", "yn_votes", "stars_avg", "stars_total", "notes")
+
+
+def _describe_columns(columns):
+    return ", ".join(
+        "{}={}".format(col_letter(columns[f]), CANONICAL_LABEL[f])
+        for f in VOTE_HEADER_FIELDS
+    )
+
+
+def action_check_columns(notes_only=False):
+    """Validate the live sheet against its header row (read-only)."""
+    log("=== CHECK COLUMNS ===")
+    labels, rows = fetch_sheet_table()
+    if rows is None:
+        log("ERROR: cannot read sheet")
+        return False
+
+    header_issues = header_problems(labels)
+    for issue in header_issues:
+        log("HEADER: " + issue)
+
+    columns = resolve_columns(labels)
+    log("Vote columns: " + _describe_columns(columns))
+    entries = _sheet_vote_rows(labels, rows)
+    log("Data rows: {}".format(len(entries)))
+
+    # ── Vote block ──────────────────────────────────────────────────────────
+    bad_rows = []
+    if not notes_only:
+        for row_no, votes, _ in entries:
+            row_problems = [p for p in validate_row(votes) if not p.startswith("notes=")]
+            if row_problems:
+                bad_rows.append((row_no, row_problems))
+        log("Vote block: {} row(s) with wrong value shape".format(len(bad_rows)))
+        for row_no, row_problems in bad_rows[:20]:
+            log("  row {}: {}".format(row_no, "; ".join(row_problems)))
+        if len(bad_rows) > 20:
+            log("  ... and {} more".format(len(bad_rows) - 20))
+
+    # ── Notes column, checked independently of the vote block ───────────────
+    note_rows = [(row_no, notes) for row_no, _, notes in entries]
+    notes_summary = summarise_notes(note_rows)
+    note_issues = notes_problems(note_rows)
+    log("Notes column {}: {} text note(s), {} numeric, {} rating-shaped".format(
+        col_letter(columns["notes"]),
+        notes_summary["text"], notes_summary["numeric"], notes_summary["rating"],
+    ))
+    for row_no, value, kind in note_issues[:20]:
+        log("  row {}: Notes={!r} looks like {}".format(row_no, value, kind))
+    if len(note_issues) > 20:
+        log("  ... and {} more".format(len(note_issues) - 20))
+
+    if notes_only:
+        ok = not note_issues
+    else:
+        ok = not header_issues and not bad_rows and not note_issues
+
+    if ok:
+        log("All checks passed!")
+    else:
+        log("ERRORS: sheet layout / values need attention")
+    return ok
+
+
+def action_repair(apply=False, notes_only=False):
+    """Preview (default) or apply the column repair through GAS.
+
+    Without --apply nothing is written; the plan is computed locally from the
+    public gviz read so it can be inspected before touching the sheet.
+    """
+    log("=== REPAIR (NOTES ONLY) ===" if notes_only else "=== REPAIR VOTE COLUMNS ===")
+    labels, rows = fetch_sheet_table()
+    if rows is None:
+        log("ERROR: cannot read sheet")
+        return False
+
+    columns = resolve_columns(labels)
+    entries = _sheet_vote_rows(labels, rows)
+
+    if notes_only:
+        note_rows = [(row_no, notes) for row_no, _, notes in entries]
+        plan = plan_notes_repair(note_rows)
+        to_clear = [item for item in plan if item["action"] == "clear_notes"]
+        review = [item for item in plan if item["action"] == "review"]
+        log("Notes column {}: {} leftover count(s) to clear, {} rating-shaped value(s) for review".format(
+            col_letter(columns["notes"]), len(to_clear), len(review)))
+        for item in to_clear[:10]:
+            log("  row {}: clear Notes ({!r} is a vote count)".format(item["row"], item["value"]))
+        for item in review[:10]:
+            log("  row {}: review Notes ({!r} looks like a rating)".format(item["row"], item["value"]))
+        if not apply:
+            log("DRY RUN - nothing written. Re-run with --apply to send fix_notes via GAS.")
+            return True
+        result = gas_post({"action": "fix_notes", "dry_run": False})
+        log("GAS result: " + json.dumps(result, indent=2))
+        return True
+
+    plan = plan_repair([(row_no, votes) for row_no, votes, _ in entries])
+    summary = summarise_plan(plan)
+    log("Plan: {} shifted row(s), {} numeric Notes to clear, {} unrecognised, {} real note(s) preserved".format(
+        summary["shift_left"], summary["clear_notes"],
+        summary["unrecognised"], summary["notes_preserved"]))
+    for item in plan[:10]:
+        changes = ", ".join("{}={!r}".format(k, v) for k, v in item["changes"].items()) or "(left untouched)"
+        log("  row {}: {} -> {}".format(item["row"], item["action"], changes))
+    if len(plan) > 10:
+        log("  ... and {} more row(s)".format(len(plan) - 10))
+
+    if not apply:
+        log("DRY RUN - nothing written. Re-run with --apply to send fix_columns via GAS.")
+        return True
+
+    result = gas_post({"action": "fix_columns", "dry_run": False})
+    log("GAS result: " + json.dumps(result, indent=2))
+    return True
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
     parser = argparse.ArgumentParser(description="Pursuit Maps Pipeline")
     parser.add_argument(
         "--action",
-        choices=["sync", "votes", "report", "validate", "missing", "all"],
+        choices=[
+            "sync", "votes", "report", "validate", "missing", "all",
+            "check-columns", "check-notes", "repair", "repair-notes",
+        ],
         default="all",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="actually write during repair / repair-notes (default is a dry run)",
     )
     args = parser.parse_args()
 
@@ -568,6 +788,14 @@ def main():
         ok = action_validate() and ok
     if args.action == "missing":
         ok = action_missing() and ok
+    if args.action == "check-columns":
+        ok = action_check_columns() and ok
+    if args.action == "check-notes":
+        ok = action_check_columns(notes_only=True) and ok
+    if args.action == "repair":
+        ok = action_repair(apply=args.apply) and ok
+    if args.action == "repair-notes":
+        ok = action_repair(apply=args.apply, notes_only=True) and ok
 
     if ok:
         print("\nDone!")

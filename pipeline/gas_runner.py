@@ -27,6 +27,11 @@ from pathlib import Path
 
 sys.path = [p for p in sys.path if "Python313" not in p and "Python314" not in p]
 
+try:  # script mode: python3 pipeline/gas_runner.py
+    from sheet_columns import resolve_columns
+except ImportError:  # package mode
+    from pipeline.sheet_columns import resolve_columns
+
 BASE_DIR = Path(__file__).parent.resolve()
 GAS_URL_FILE = BASE_DIR / "gas_url.txt"
 
@@ -106,7 +111,7 @@ def load_enriched():
 # ── Sheet Data (via gviz) ────────────────────────────────────────────────────
 
 def fetch_sheet_data():
-    """Fetch current sheet data for comparison."""
+    """Fetch current sheet data for comparison (columns resolved from row 1)."""
     sheet_url = (
         "https://docs.google.com/spreadsheets/d/"
         "1PwcF1PXHnYhyE23-VPqHewkD_lcNMPIg7LXDN_NaVHQ/"
@@ -121,27 +126,32 @@ def fetch_sheet_data():
     except Exception:
         return {}
 
-    rows = data.get("table", {}).get("rows", [])
+    table = data.get("table", {})
+    labels = [col.get("label", "") for col in table.get("cols", [])]
+    columns = resolve_columns(labels)
+
+    def gc(cells, field):
+        idx = columns[field]
+        if idx < len(cells) and cells[idx]:
+            v = cells[idx].get("v", None)
+            if v is None:
+                return ""
+            return str(v).strip()
+        return ""
+
     sheet_by_uid = {}
-    for i, row in enumerate(rows):
+    for i, row in enumerate(table.get("rows", [])):
         cells = row.get("c", [])
-        def gc(idx):
-            if idx < len(cells) and cells[idx]:
-                v = cells[idx].get("v", None)
-                if v is None:
-                    return ""
-                return str(v).strip()
-            return ""
-        uid = gc(5)
+        uid = gc(cells, "uid")
         if uid:
             sheet_by_uid[uid] = {
-                "row": gc(0) or str(i + 2),
-                "name": gc(1),
-                "author": gc(2),
-                "env": gc(3),
-                "uploaded": gc(4),
-                "maptype": gc(6),
-                "notes": gc(7),
+                "row": gc(cells, "num") or str(i + 2),
+                "name": gc(cells, "name"),
+                "author": gc(cells, "author"),
+                "env": gc(cells, "env"),
+                "uploaded": gc(cells, "uploaded"),
+                "maptype": gc(cells, "maptype"),
+                "notes": gc(cells, "notes"),
             }
     return sheet_by_uid
 
