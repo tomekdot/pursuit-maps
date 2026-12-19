@@ -2660,8 +2660,8 @@
     "name": "PC-14 River Raider",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 3.2,
+    "stars_total": 6
   },
   {
     "uid": "S9sMfBbxzfIkZ93FRQsUNotv1Lc",
@@ -2678,8 +2678,8 @@
     "name": "PC-15 Can you ever hide?",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 4.2,
+    "stars_total": 6
   },
   {
     "uid": "3Qx4vu0IM1pJs_wowA3ZBcnrap5",
@@ -2687,8 +2687,8 @@
     "name": "GHC3! #16 Through the Hoops",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.4,
-    "stars_total": 7
+    "stars_avg": 3.8,
+    "stars_total": 10
   },
   {
     "uid": "owxF_nYBQabFs5EbQ27pHmNfCp5",
@@ -2696,17 +2696,8 @@
     "name": "PC-16 Drivemare Fuel",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
-  },
-  {
-    "uid": "04goLzswafHweLKAzB0cbAUDu4d",
-    "hash": "a32914b01d",
-    "name": "PC-17 Flips and Flops",
-    "yn_rating": 0.0,
-    "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 3.4,
+    "stars_total": 7
   },
   {
     "uid": "uka9uWQaxdfVm6K3fqVn41dBKUc",
@@ -2714,7 +2705,34 @@
     "name": "GHC3! #17 Low Gravity Sector",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.3,
-    "stars_total": 3
+    "stars_avg": 3.5,
+    "stars_total": 6
+  },
+  {
+    "uid": "04goLzswafHweLKAzB0cbAUDu4d",
+    "hash": "a32914b01d",
+    "name": "PC-17 Flips and Flops",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 2.8,
+    "stars_total": 5
+  },
+  {
+    "uid": "vZg2kSjoUbv4cQcjTDxtOZFkP86",
+    "hash": "53234156e2",
+    "name": "GHC3! #18 Claus Canyon",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "MuY2nqflyRMcMGFYxf93azo20Ac",
+    "hash": "44f8b646f3",
+    "name": "PC-18 Forest of Fame",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
   }
 ]
