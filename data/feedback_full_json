@@ -1572,7 +1572,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.6,
-    "stars_total": 25
+    "stars_total": 26
   },
   {
     "uid": "6RPGZNE55_Hg0KMy7pyJ3iMb7Yk",
@@ -2444,7 +2444,7 @@
     "name": "PC-02-Checkers gone wrong",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.1,
+    "stars_avg": 4.0,
     "stars_total": 7
   },
   {
@@ -2730,6 +2730,33 @@
     "uid": "MuY2nqflyRMcMGFYxf93azo20Ac",
     "hash": "44f8b646f3",
     "name": "PC-18 Forest of Fame",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "zpcfHZqrXp7Dqt50vCmZv7omzn3",
+    "hash": "b4dfaf049f",
+    "name": "GHC3! #19 Snowy Town",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "YMjdIzDbjyxEOL4lMkWCy0LzBr1",
+    "hash": "211f1e2bc4",
+    "name": "PC-19 Blooming in shape",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "41yndUHeh7fByONQCjcbLDO7TOl",
+    "hash": "ec9717b12d",
+    "name": "PC-17 Flips and Flops",
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 0.0,

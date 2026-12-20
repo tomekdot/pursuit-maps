@@ -1,30 +1,14 @@
-# Vote Report - 2026-12-19 10:24 UTC
+# Vote Report - 2026-12-20 10:30 UTC
 
-Generated: 2026-12-19 10:24 UTC | Previous: 2026-12-18 10:53 UTC
+Generated: 2026-12-20 10:30 UTC | Previous: 2026-12-19 10:24 UTC
 
 ## Summary
 
-- Total maps: 304
-- Maps with rating changes: 6
-- Ratings risen: 5
-- Ratings fallen: 1
-- New maps: 2
-
-## Ratings Risen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | PC-15 Can you ever hide? | N/A | N/A | N/A | 4.2/5 |
-| 2 | PC-16 Drivemare Fuel | N/A | N/A | N/A | 3.4/5 |
-| 3 | PC-14 River Raider | N/A | N/A | N/A | 3.2/5 |
-| 4 | PC-17 Flips and Flops | N/A | N/A | N/A | 2.8/5 |
-| 5 | GHC3! #17 Low Gravity Sector | N/A | N/A | 3.3/5 | 3.5/5 |
-
-## Ratings Fallen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #16 Through the Hoops | N/A | N/A | 4.4/5 | 3.8/5 |
+- Total maps: 307
+- Maps with rating changes: 0
+- Ratings risen: 0
+- Ratings fallen: 0
+- New maps: 3
 
 ## Top 10 by 5-Star Rating
 
