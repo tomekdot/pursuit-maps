@@ -1,3 +1,4 @@
 __pycache__/
 *.pyc
 pipeline/gas_url.txt
+data/mx_links.json

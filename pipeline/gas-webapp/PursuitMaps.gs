@@ -92,7 +92,9 @@ var HEADER_ALIASES = (function () {
     yn_votes: ['YN Votes', 'Yes/No Votes', 'YN Vote Count'],
     stars_avg: ['5-Star Avg', '5 Star Avg', '5-Star Average', '5 Star Average', '5\u2605 Avg'],
     stars_total: ['5-Star Total', '5 Star Total', '5-Star Votes', '5 Star Votes', '5\u2605 Total'],
-    notes: ['Notes', 'Note', 'Comments', 'Comment']
+    notes: ['Notes', 'Note', 'Comments', 'Comment'],
+    mx_url: ['MX URL', 'MX Link', 'ManiaExchange Link', 'MX'],
+    mx_status: ['MX Status', 'MX Visibility', 'MX State']
   };
   var map = {};
   for (var field in aliases) {
@@ -208,6 +210,8 @@ function doPost(e) {
     result.renumberAfterSync = sortResult;
   } else if (action === 'votes') {
     result = updateVotes(payload);
+  } else if (action === 'mx_links') {
+    result = updateMxLinks(payload);
   } else if (action === 'setup') {
     result = addHeaders();
   } else if (action === 'sort' || action === 'renumber') {
@@ -555,6 +559,102 @@ function updateVotes(payload) {
     dryRun: dryRun,
     columns: colMap,
     errors: errors
+  };
+}
+
+/**
+ * Make sure the optional MX URL / MX Status headers exist (after Notes).
+ * Returns the labels that were written.
+ */
+function ensureMxHeaders(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var present = {};
+  var lastUsed = 0;
+  for (var c = 0; c < headers.length; c++) {
+    var label = String(headers[c]).trim();
+    var field = HEADER_ALIASES[normaliseHeader(label)];
+    if (field) present[field] = true;
+    if (label) lastUsed = Math.max(lastUsed, c + 1);
+  }
+  var written = [];
+  var next = Math.max(lastUsed + 1, 13);
+  if (!present.mx_url) {
+    while (next <= headers.length && String(headers[next - 1]).trim()) next++;
+    sheet.getRange(1, next).setValue('MX URL');
+    written.push('MX URL');
+    next++;
+  }
+  if (!present.mx_status) {
+    while (next <= headers.length && String(headers[next - 1]).trim()) next++;
+    sheet.getRange(1, next).setValue('MX Status');
+    written.push('MX Status');
+  }
+  return written;
+}
+
+/**
+ * Fill the optional MX URL / MX Status columns.
+ *
+ * Payload: {"action": "mx_links",
+ *           "links": {"<uid>": {"url": "https://tm.mania.exchange/mapshow/1",
+ *                              "status": "public"}}}
+ *
+ * The MX URL cell is written as a clickable HYPERLINK formula labelled
+ * "MX <map id>"; MX Status is plain text (public / unlisted / unreleased /
+ * private / name match / not found). Rows are matched by UID from the sheet,
+ * never by position. Headers are added first if the columns are missing.
+ */
+function updateMxLinks(payload) {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getSheet(ss);
+  ensureMxHeaders(sheet);
+  var colMap = getColumnMap(sheet);
+
+  var links = payload.links || {};
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return { status: 'ok', updated: 0, errors: [] };
+  }
+
+  var count = lastRow - 1;
+  var uidColumn = sheet.getRange(2, colMap.uid, count, 1).getValues();
+  var urlRange = sheet.getRange(2, colMap.mx_url, count, 1);
+  var statusRange = sheet.getRange(2, colMap.mx_status, count, 1);
+  var urlFormulas = urlRange.getFormulas();
+  var urlTexts = urlRange.getDisplayValues();
+  var statuses = statusRange.getValues();
+
+  var outUrls = [];
+  var outStatuses = [];
+  var updated = 0;
+  for (var i = 0; i < count; i++) {
+    var uid = String(uidColumn[i][0]).trim();
+    var info = links[uid];
+    var url = urlFormulas[i][0] || urlTexts[i][0] || '';
+    var status = statuses[i][0] || '';
+    if (info && uid) {
+      if (info.url) {
+        var label = info.label || ('MX ' + String(info.url).split('/').pop());
+        url = '=HYPERLINK("' + info.url + '","' + label + '")';
+      } else {
+        url = '';
+      }
+      status = info.status || '';
+      updated++;
+    }
+    outUrls.push([url]);
+    outStatuses.push([status]);
+  }
+
+  urlRange.setFormulas(outUrls);
+  statusRange.setValues(outStatuses);
+
+  return {
+    status: 'ok',
+    updated: updated,
+    rows: count,
+    columns: { mx_url: colMap.mx_url, mx_status: colMap.mx_status }
   };
 }
 

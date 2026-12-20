@@ -43,6 +43,8 @@ Canonical headers and expected shapes:
 | `5-Star Avg` | Feedback | `X.X/5` |
 | `5-Star Total` | Feedback | integer |
 | `Notes` | manual | free text only; never vote counts or ratings |
+| `MX URL` | MX | optional; clickable link, filled by `--action mx-links` |
+| `MX Status` | MX | optional; `public` / `unlisted` / `unreleased` / `private` / `name match` / `not found` |
 
 Writers must validate value shapes before writing. `Notes` is validated/repaired separately from the vote block. Legacy shifted rows are repaired with `--action repair --apply` or `Pursuit Maps → Fix shifted YN/5-Star columns`; leftover numeric Notes are handled by `--action repair-notes --apply` / `Fix Notes column only`.
 
@@ -51,6 +53,7 @@ Writers must validate value shapes before writing. `Notes` is validated/repaired
 - **GAS deployment:** saving `PursuitMaps.gs` in the editor does not update the live `/exec` Web App. Redeploy via **Deploy → Manage deployments → Edit → Version: New version → Deploy**.
 - **GAS URL secret:** local `pipeline/gas_url.txt` is gitignored; CI uses repository secret `GAS_WEBAPP_URL`. Never commit the URL.
 - **MX metadata:** MX `get_map_info/id/<UID>` returns `{}` for unlisted/removed maps. Some older rows in the sheet have blank author/environment/uploaded/MapType for this reason. Do not guess missing metadata blindly; recover it from verified historical sources by UID where possible.
+- **MX links:** `--action mx-links` resolves each sheet UID with `get_map_info`, falls back to an exact-name search, and fills the optional `MX URL` / `MX Status` columns via GAS (`mx_links` action). A name match is not the same map: keep the `name match` status so nobody trusts the link as UID-verified. Resolved links are cached in `data/mx_links.json` (gitignored); not-found maps are retried every run.
 - **Per-map metadata backfill:** `action_sync` should fill empty metadata cells on existing rows from MX when available, using the GAS `existing` payload (keys C/D/E/G resolve by header name).
 - **Periodic reports:**
   - Decode HTML entities (`html.unescape`) in names/authors/etc. before rendering; escape `|` in Markdown table cells (`clean_text`, `md_cell`).
@@ -91,6 +94,7 @@ python3 pipeline/pipeline.py --action repair             # preview
 python3 pipeline/pipeline.py --action repair --apply     # write via GAS
 python3 pipeline/pipeline.py --action repair-notes       # preview
 python3 pipeline/pipeline.py --action repair-notes --apply
+python3 pipeline/pipeline.py --action mx-links           # fill MX URL / MX Status
 python3 pipeline/periodic_report.py --cadence weekly
 python3 pipeline/periodic_report.py --auto
 ```

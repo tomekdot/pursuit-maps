@@ -81,6 +81,7 @@ python3 pipeline/pipeline.py --action sync    # Add new maps and update votes
 python3 pipeline/pipeline.py --action votes   # Update vote columns only
 python3 pipeline/pipeline.py --action report  # Generate vote-change report
 python3 pipeline/pipeline.py --action missing # Report maps missing from Sheets
+python3 pipeline/pipeline.py --action mx-links # Fill MX URL / MX Status columns
 ```
 
 ### Validation & Quality Checks
@@ -125,6 +126,8 @@ python3 pipeline/periodic_report.py --auto            # Generate only if due (us
 | `J` | `5-Star Avg` | Feedback 5-Star | Rating (`X.X/5`) |
 | `K` | `5-Star Total` | Feedback 5-Star | Integer count |
 | `L` | `Notes` | Manual | Free text only (never a vote count) |
+| `M` | `MX URL` | ManiaExchange | Optional: clickable link to the MX page, filled by `--action mx-links` |
+| `N` | `MX Status` | ManiaExchange | Optional: `public`, `unlisted`, `unreleased`, `private`, `name match` or `not found` |
 
 ### Safeguards
 
@@ -134,6 +137,7 @@ python3 pipeline/periodic_report.py --auto            # Generate only if due (us
   - `Pursuit Maps → Check Notes column`
   - `Pursuit Maps → Fix Notes column only`
   - `Pursuit Maps → Fix shifted YN/5-Star columns` (migrates legacy shifted rows while preserving real notes such as `no OffZone wall`)
+- **MX Links & Visibility:** `--action mx-links` looks each sheet UID up on ManiaExchange (`get_map_info`), falls back to an exact map-name search when the UID is unknown, and fills the optional `MX URL` / `MX Status` columns. `MX URL` is a clickable `HYPERLINK` formula; `MX Status` reports whether the map is `public`, `unlisted`, `unreleased`, `private`, only a `name match` (same name, different UID - the link may point at another map version) or `not found`. Resolved links are cached in `data/mx_links.json`; failures are retried on the next run. The GAS Web App must be redeployed for the `mx_links` action.
 
 ## Automation (GitHub Actions)
 

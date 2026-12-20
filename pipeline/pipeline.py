@@ -12,8 +12,10 @@ Actions:
     validate      — run data quality checks, print summary
     check-columns — assert sheet values match their header row (H..K votes, L Notes)
     check-notes   — validate the Notes column on its own (text only, never counts)
-    repair        — preview/apply the fix for rows shifted one column right (--apply)
-    repair-notes  — preview/apply clearing leftover vote counts from Notes (--apply)
+    repair        - preview/apply the fix for rows shifted one column right (--apply)
+    repair-notes  - preview/apply clearing leftover vote counts from Notes (--apply)
+    mx-links      - resolve the ManiaExchange page for every sheet map and fill the
+                    optional MX URL / MX Status columns via GAS
 
 Usage:
     python3 pipeline.py                  # run sync + votes + report
@@ -27,13 +29,15 @@ Config:
 """
 
 import argparse
+import html
 import json
 import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 try:  # script mode: python3 pipeline/pipeline.py
@@ -79,6 +83,7 @@ GAS_PATH = Path(__file__).parent / "gas_url.txt"
 REPORT_PATH = BASE_DIR / "vote_report.md"
 HISTORY_PATH = DATA_DIR / "vote_history.json"
 FEEDBACK_CACHE = DATA_DIR / "feedback_full_json"
+MX_LINKS_CACHE = DATA_DIR / "mx_links.json"
 
 SHEET_ID = "1PwcF1PXHnYhyE23-VPqHewkD_lcNMPIg7LXDN_NaVHQ"
 SHEET_GID = 763170857
@@ -86,7 +91,9 @@ SHEET_API = (
     f"https://docs.google.com/spreadsheets/d/{SHEET_ID}"
     f"/gviz/tq?gid={SHEET_GID}&tqx=out:json&headers=1"
 )
-MX_API = "https://tm.mania.exchange/api/maps/get_map_info/id"
+MX_SITE = "https://tm.mania.exchange"
+MX_API = f"{MX_SITE}/api/maps/get_map_info/id"
+MX_SEARCH_API = f"{MX_SITE}/api/maps"
 FEEDBACK_URL = "https://feedback.prod.live.maniaplanet.com/votes/display/106"
 
 
@@ -327,6 +334,114 @@ def enrich_with_mx(maps):
     return enriched
 
 
+def normalise_map_name(name):
+    """Comparable map name: HTML-unescaped, whitespace-collapsed, casefolded."""
+    text = html.unescape(clean(name))
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def mx_visibility(info):
+    """Public visibility of a get_map_info result: public|unlisted|unreleased|private."""
+    if not info:
+        return "not found"
+    if info.get("Unreleased"):
+        return "unreleased"
+    if info.get("Unlisted"):
+        return "unlisted"
+    if info.get("Downloadable") is False:
+        return "private"
+    return "public"
+
+
+def search_mx_by_name(name):
+    """Search MX by map name; return only results with an exactly equal name."""
+    wanted = normalise_map_name(name)
+    if not wanted:
+        return []
+    params = urllib.parse.urlencode({
+        "count": "20",
+        "fields": ("MapId,Name,MapUid,UploadedAt,MapType,Environment,"
+                   "IsListed,IsPublic,Uploader.Name"),
+        "name": html.unescape(clean(name)),
+    })
+    raw = http_get(f"{MX_SEARCH_API}?{params}", timeout=20, retries=1)
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return []
+    return [
+        item for item in data.get("Results", [])
+        if normalise_map_name(item.get("Name")) == wanted
+    ]
+
+
+def resolve_mx_link(uid, name):
+    """Find the MX page for one map.
+
+    Returns ``{"map_id", "url", "status", "source"}`` where status is
+    ``public`` / ``unlisted`` / ``unreleased`` / ``private`` when the map was
+    found by UID, ``name match`` when only a same-named map exists (the link
+    may point at a different map version) and ``not found`` otherwise.
+    """
+    info = fetch_mx(uid)
+    if info and info.get("TrackID"):
+        map_id = info["TrackID"]
+        return {
+            "map_id": map_id,
+            "url": f"{MX_SITE}/mapshow/{map_id}",
+            "status": mx_visibility(info),
+            "source": "uid",
+        }
+    for result in search_mx_by_name(name):
+        map_id = result.get("MapId")
+        if not map_id:
+            continue
+        same_uid = clean(result.get("MapUid")) == uid
+        if same_uid:
+            if result.get("IsPublic") is False:
+                status = "private"
+            elif result.get("IsListed") is False:
+                status = "unlisted"
+            else:
+                status = "public"
+            source = "uid search"
+        else:
+            status = "name match"
+            source = "name search"
+        return {
+            "map_id": map_id,
+            "url": f"{MX_SITE}/mapshow/{map_id}",
+            "status": status,
+            "source": source,
+        }
+    return {"map_id": "", "url": "", "status": "not found", "source": ""}
+
+
+def load_mx_links_cache():
+    if not MX_LINKS_CACHE.exists():
+        return {}
+    try:
+        with open(MX_LINKS_CACHE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    maps = data.get("maps") if isinstance(data, dict) else None
+    return maps if isinstance(maps, dict) else {}
+
+
+def save_mx_links_cache(maps):
+    DATA_DIR.mkdir(exist_ok=True)
+    data = {
+        "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "maps": maps,
+    }
+    with open(MX_LINKS_CACHE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
+        f.write("\n")
+
+
 # ── Action: sync ────────────────────────────────────────────────────────────
 
 def action_sync():
@@ -428,6 +543,61 @@ def action_votes(feedback=None):
     result = gas_post(payload)
     log(f"GAS result: {json.dumps(result, indent=2)}")
     return True
+
+
+# ── Action: mx-links ────────────────────────────────────────────────────────
+
+def action_mx_links():
+    """Resolve an MX page for every sheet map and write MX URL / MX Status via GAS."""
+    log("=== MX LINKS ===")
+    labels, rows = fetch_sheet_table()
+    if rows is None:
+        log("ERROR: Cannot fetch sheet data")
+        return False
+    try:
+        columns = resolve_columns(labels, strict=True)
+    except ColumnLayoutError as e:
+        log(f"ERROR: {e}")
+        return False
+
+    cache = load_mx_links_cache()
+    links = {}
+    resolved = 0
+    cached = 0
+    for i, values in enumerate(rows, start=2):
+        uid = _cell_text(values, columns["uid"])
+        if not uid:
+            continue
+        name = _cell_text(values, columns["name"])
+        info = cache.get(uid)
+        if info and info.get("map_id"):
+            cached += 1
+        else:
+            info = resolve_mx_link(uid, name)
+            if info.get("map_id"):
+                cache[uid] = info
+            time.sleep(0.1)
+        if info.get("map_id"):
+            resolved += 1
+        links[uid] = {
+            "row": i,
+            "url": info.get("url", ""),
+            "status": info.get("status", "not found"),
+        }
+        if (i - 1) % 25 == 0:
+            log(f"[{i - 1}/{len(rows)}] linked={resolved} (cached {cached})")
+    save_mx_links_cache(cache)
+    log(f"Resolved {resolved}/{len(links)} maps (cached {cached})")
+
+    payload = {"action": "mx_links", "links": links}
+    log(f"Sending {len(links)} MX links to GAS...")
+    try:
+        result = gas_post(payload)
+    except Exception as e:  # network / HTTP failure of the web app
+        log(f"GAS error: {e}")
+        return False
+    log(f"GAS result: {json.dumps(result, indent=2)[:2000]}")
+    return result.get("status") == "ok"
 
 
 # ── Action: report ──────────────────────────────────────────────────────────
@@ -762,6 +932,7 @@ def main():
         choices=[
             "sync", "votes", "report", "validate", "missing", "all",
             "check-columns", "check-notes", "repair", "repair-notes",
+            "mx-links",
         ],
         default="all",
     )
@@ -796,6 +967,8 @@ def main():
         ok = action_repair(apply=args.apply) and ok
     if args.action == "repair-notes":
         ok = action_repair(apply=args.apply, notes_only=True) and ok
+    if args.action == "mx-links":
+        ok = action_mx_links() and ok
 
     if ok:
         print("\nDone!")

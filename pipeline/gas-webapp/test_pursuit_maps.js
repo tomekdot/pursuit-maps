@@ -73,6 +73,17 @@ function makeSheet(rows, width) {
           }
           return this;
         },
+        getFormulas() {
+          return this.getValues().map((row) => row.map(
+            (v) => (typeof v === 'string' && v.charAt(0) === '=' ? v : ''),
+          ));
+        },
+        setFormulas(values) {
+          return this.setValues(values);
+        },
+        getDisplayValues() {
+          return this.getValues();
+        },
         setValue(value) {
           return this.setValues([[value]]);
         },
@@ -598,4 +609,51 @@ test('addHeaders does not duplicate headers that already exist', () => {
 
   assert.deepEqual(Array.from(result.written), []);
   assert.deepEqual(sheet.grid[0], NEW_HEADER);
+});
+
+// ¦¦ MX links ¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦¦
+
+test('updateMxLinks adds MX URL / MX Status headers and writes links by UID', () => {
+  const sheet = makeSheet([
+    NEW_HEADER.slice(),
+    mapRow(1, 'Map One', 'uid-one'),
+    mapRow(2, 'Map Two', 'uid-two'),
+  ]);
+  const gas = loadGas(sheet);
+
+  const result = gas.updateMxLinks({
+    links: {
+      'uid-one': { url: 'https://tm.mania.exchange/mapshow/11', status: 'public' },
+      'uid-two': { url: '', status: 'not found' },
+    },
+  });
+
+  assert.equal(result.status, 'ok');
+  assert.equal(result.updated, 2);
+  assert.equal(result.columns.mx_url, 13);
+  assert.equal(result.columns.mx_status, 14);
+  assert.equal(sheet.grid[0][12], 'MX URL');
+  assert.equal(sheet.grid[0][13], 'MX Status');
+  assert.equal(sheet.grid[1][12], '=HYPERLINK("https://tm.mania.exchange/mapshow/11","MX 11")');
+  assert.equal(sheet.grid[1][13], 'public');
+  assert.equal(sheet.grid[2][12], '');
+  assert.equal(sheet.grid[2][13], 'not found');
+});
+
+test('updateMxLinks matches rows by UID, not position, and keeps other rows', () => {
+  const sheet = makeSheet([
+    NEW_HEADER.slice(),
+    mapRow(1, 'Map One', 'uid-one'),
+    mapRow(2, 'Map Two', 'uid-two'),
+  ]);
+  sheet.grid[2][12] = '=HYPERLINK("https://tm.mania.exchange/mapshow/22","MX 22")';
+  sheet.grid[2][13] = 'public';
+  const gas = loadGas(sheet);
+
+  gas.updateMxLinks({ links: { 'uid-one': { url: '', status: 'not found' } } });
+
+  assert.equal(sheet.grid[1][12], '');
+  assert.equal(sheet.grid[1][13], 'not found');
+  assert.equal(sheet.grid[2][12], '=HYPERLINK("https://tm.mania.exchange/mapshow/22","MX 22")');
+  assert.equal(sheet.grid[2][13], 'public');
 });

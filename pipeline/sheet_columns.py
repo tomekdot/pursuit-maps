@@ -75,7 +75,12 @@ _ALIASES = {
     "stars_total": ("5-Star Total", "5 Star Total", "5-Star Votes",
                     "5 Star Votes", "5\u2605 Total"),
     "notes": ("Notes", "Note", "Comments", "Comment"),
+    "mx_url": ("MX URL", "MX Link", "ManiaExchange Link", "MX"),
+    "mx_status": ("MX Status", "MX Visibility", "MX State"),
 }
+
+# Optional columns: resolved when present, never required by strict validation.
+OPTIONAL_FIELDS = ("mx_url", "mx_status")
 
 RATING_RE = re.compile(r"^\d{1,2}(?:[.,]\d+)?\s*/\s*5$")
 _COUNT_RE = re.compile(r"^\d+(?:\.0+)?$")
