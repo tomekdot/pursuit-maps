@@ -5,8 +5,8 @@
     "name": "B i g  R o o m  b y  z i y x",
     "yn_rating": 2.5,
     "yn_votes": 32,
-    "stars_avg": 3.5,
-    "stars_total": 570
+    "stars_avg": 3.6,
+    "stars_total": 571
   },
   {
     "uid": "owfIKm3fjLoU7GL_cRqLsS9noD6",
@@ -294,7 +294,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.5,
-    "stars_total": 595
+    "stars_total": 596
   },
   {
     "uid": "dN9NV4eDc5plskyaFRyZ1ToV2hf",
@@ -969,7 +969,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.5,
-    "stars_total": 28
+    "stars_total": 29
   },
   {
     "uid": "jF54KjpJ5duxWnGjbjGNdLwjknd",
@@ -1437,7 +1437,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.2,
-    "stars_total": 33
+    "stars_total": 34
   },
   {
     "uid": "DbAmvEYgq2Zs6G4VcmYRcJR3Yod",
@@ -1499,8 +1499,8 @@
     "name": "Pursuit - Toyland",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.8,
-    "stars_total": 47
+    "stars_avg": 3.7,
+    "stars_total": 48
   },
   {
     "uid": "xmPnj0qC1jmfw6x4X53VjWNXfpj",
@@ -1806,7 +1806,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.6,
-    "stars_total": 523
+    "stars_total": 524
   },
   {
     "uid": "Azb9sYN4ihp_wzxg_F3f4Kq2t8j",
@@ -1841,7 +1841,7 @@
     "name": "P l u s  b y  K i K i 1 1 3",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.3,
+    "stars_avg": 4.4,
     "stars_total": 29
   },
   {
@@ -2255,8 +2255,8 @@
     "name": "Pursuit - Half Grid",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.7,
-    "stars_total": 13
+    "stars_avg": 3.8,
+    "stars_total": 14
   },
   {
     "uid": "Os3xxux6wDlqtivWgl6o6ySRHU3",
@@ -2372,7 +2372,7 @@
     "name": "A r i t o  b y  K i K i 1 1 3",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.7,
+    "stars_avg": 3.8,
     "stars_total": 10
   },
   {
@@ -2723,8 +2723,8 @@
     "name": "GHC3! #18 Claus Canyon",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 4.7,
+    "stars_total": 3
   },
   {
     "uid": "MuY2nqflyRMcMGFYxf93azo20Ac",
@@ -2737,12 +2737,12 @@
   },
   {
     "uid": "zpcfHZqrXp7Dqt50vCmZv7omzn3",
-    "hash": "b4dfaf049f",
+    "hash": "084d2cceb3",
     "name": "GHC3! #19 Snowy Town",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 4.0,
+    "stars_total": 4
   },
   {
     "uid": "YMjdIzDbjyxEOL4lMkWCy0LzBr1",
@@ -2757,6 +2757,24 @@
     "uid": "41yndUHeh7fByONQCjcbLDO7TOl",
     "hash": "ec9717b12d",
     "name": "PC-17 Flips and Flops",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 0.0,
+    "stars_total": 0
+  },
+  {
+    "uid": "hMaXkONBEeFkT4NdfVspt_bpCOa",
+    "hash": "f46aef685a",
+    "name": "[GHC3!] #20 Underground",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 4.5,
+    "stars_total": 4
+  },
+  {
+    "uid": "17_OW4TU0ns4J3TPP3AC40DGdW1",
+    "hash": "8258461fde",
+    "name": "PC-20 Bugslide Purgatory",
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 0.0,
