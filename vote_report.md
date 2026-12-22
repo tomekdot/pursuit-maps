@@ -1,23 +1,30 @@
-# Vote Report - 2026-12-21 12:29 UTC
+# Vote Report - 2026-12-22 12:19 UTC
 
-Generated: 2026-12-21 12:29 UTC | Previous: 2026-12-20T11:41:09Z
+Generated: 2026-12-22 12:19 UTC | Previous: 2026-12-21 12:29 UTC
 
 ## Summary
 
-- Total maps: 309
-- Maps with rating changes: 4
+- Total maps: 311
+- Maps with rating changes: 6
 - Ratings risen: 4
-- Ratings fallen: 0
+- Ratings fallen: 2
 - New maps: 2
 
 ## Ratings Risen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #18 Claus Canyon | N/A | N/A | N/A | 4.7/5 |
-| 2 | GHC3! #19 Snowy Town | N/A | N/A | N/A | 4.0/5 |
-| 3 | P l u s  b y  K i K i 1 1 3 | N/A | N/A | 4.3/5 | 4.4/5 |
-| 4 | B i g  R o o m  b y  z i y x | 2.5/5 | 2.5/5 | 3.5/5 | 3.6/5 |
+| 1 | PC-19 Blooming in shape | N/A | N/A | N/A | 4.0/5 |
+| 2 | PC-20 Bugslide Purgatory | N/A | N/A | N/A | 3.8/5 |
+| 3 | PC-18 Forest of Fame | N/A | N/A | N/A | 2.8/5 |
+| 4 | PC-17 Flips and Flops | N/A | N/A | N/A | 2.5/5 |
+
+## Ratings Fallen
+
+| # | Map | YN before | YN after | Stars before | Stars after |
+|---|-----|-----------|----------|--------------|-------------|
+| 1 | [GHC3!] #20 Underground | N/A | N/A | 4.5/5 | 3.7/5 |
+| 2 | GHC3! #19 Snowy Town | N/A | N/A | 4.0/5 | 3.4/5 |
 
 ## Top 10 by 5-Star Rating
 
@@ -31,5 +38,5 @@ Generated: 2026-12-21 12:29 UTC | Previous: 2026-12-20T11:41:09Z
 | 6 | GHC2! #17 Simple Goal Hunt 2! | 4.5/5 | 12 | N/A |
 | 7 | GHC3! #6 DitchDerby | 4.5/5 | 12 | N/A |
 | 8 | GHC3! #8 Plate Runner | 4.5/5 | 2 | N/A |
-| 9 | [GHC3!] #20 Underground | 4.5/5 | 4 | N/A |
-| 10 | P l u s  b y  K i K i 1 1 3 | 4.4/5 | 29 | N/A |
+| 9 | P l u s  b y  K i K i 1 1 3 | 4.4/5 | 29 | N/A |
+| 10 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | 4.4/5 | 9 | N/A |

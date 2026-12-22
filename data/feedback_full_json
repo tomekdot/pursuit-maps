@@ -2732,8 +2732,8 @@
     "name": "PC-18 Forest of Fame",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 2.8,
+    "stars_total": 4
   },
   {
     "uid": "zpcfHZqrXp7Dqt50vCmZv7omzn3",
@@ -2741,8 +2741,8 @@
     "name": "GHC3! #19 Snowy Town",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.0,
-    "stars_total": 4
+    "stars_avg": 3.4,
+    "stars_total": 9
   },
   {
     "uid": "YMjdIzDbjyxEOL4lMkWCy0LzBr1",
@@ -2750,8 +2750,8 @@
     "name": "PC-19 Blooming in shape",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 4.0,
+    "stars_total": 3
   },
   {
     "uid": "41yndUHeh7fByONQCjcbLDO7TOl",
@@ -2759,8 +2759,8 @@
     "name": "PC-17 Flips and Flops",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 2.5,
+    "stars_total": 4
   },
   {
     "uid": "hMaXkONBEeFkT4NdfVspt_bpCOa",
@@ -2768,8 +2768,8 @@
     "name": "[GHC3!] #20 Underground",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 4.5,
-    "stars_total": 4
+    "stars_avg": 3.7,
+    "stars_total": 6
   },
   {
     "uid": "17_OW4TU0ns4J3TPP3AC40DGdW1",
@@ -2777,7 +2777,25 @@
     "name": "PC-20 Bugslide Purgatory",
     "yn_rating": 0.0,
     "yn_votes": 0,
+    "stars_avg": 3.8,
+    "stars_total": 4
+  },
+  {
+    "uid": "C1WpNEnvjILVYY_aXgFsAu5xacj",
+    "hash": "3426fb281f",
+    "name": "GHC3! #21 LETS GO GAMBLING",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
     "stars_avg": 0.0,
     "stars_total": 0
+  },
+  {
+    "uid": "ZPHRR8XEcVVhIygPvk5ukRYfNI1",
+    "hash": "1b34db2358",
+    "name": "PC-21 Pursued in the City",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 4.3,
+    "stars_total": 3
   }
 ]
