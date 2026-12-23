@@ -1,30 +1,14 @@
-# Vote Report - 2026-12-22 12:19 UTC
+# Vote Report - 2026-12-23 11:55 UTC
 
-Generated: 2026-12-22 12:19 UTC | Previous: 2026-12-21 12:29 UTC
+Generated: 2026-12-23 11:55 UTC | Previous: 2026-12-22 12:19 UTC
 
 ## Summary
 
 - Total maps: 311
-- Maps with rating changes: 6
-- Ratings risen: 4
-- Ratings fallen: 2
-- New maps: 2
-
-## Ratings Risen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | PC-19 Blooming in shape | N/A | N/A | N/A | 4.0/5 |
-| 2 | PC-20 Bugslide Purgatory | N/A | N/A | N/A | 3.8/5 |
-| 3 | PC-18 Forest of Fame | N/A | N/A | N/A | 2.8/5 |
-| 4 | PC-17 Flips and Flops | N/A | N/A | N/A | 2.5/5 |
-
-## Ratings Fallen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | [GHC3!] #20 Underground | N/A | N/A | 4.5/5 | 3.7/5 |
-| 2 | GHC3! #19 Snowy Town | N/A | N/A | 4.0/5 | 3.4/5 |
+- Maps with rating changes: 0
+- Ratings risen: 0
+- Ratings fallen: 0
+- New maps: 0
 
 ## Top 10 by 5-Star Rating
 
