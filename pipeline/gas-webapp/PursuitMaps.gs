@@ -404,6 +404,20 @@ function performSync(payload) {
         errors.push('Failed to write notes R' + (startRow + n) + ': ' + e.message);
       }
     }
+
+    // Clear any copied or pre-filled MX cells on the new rows so a new map
+    // never inherits the previous row's link/status; mx-links fills them next.
+    var mxCols = [colMap.mx_url, colMap.mx_status];
+    for (var mc = 0; mc < mxCols.length; mc++) {
+      if (!mxCols[mc]) continue;
+      for (var mr = 0; mr < newMaps.length; mr++) {
+        try {
+          sheet.getRange(startRow + mr, mxCols[mc]).setValue('');
+        } catch(e) {
+          errors.push('Failed to clear MX cell R' + (startRow + mr) + ': ' + e.message);
+        }
+      }
+    }
   }
 
   // 2. Fill empty cells in existing rows

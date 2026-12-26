@@ -569,6 +569,41 @@ test('performSync writes a new map into A..G and its notes into L (not H)', () =
   assert.equal(row[11], 'hello note');                   // Notes in L, not H
 });
 
+﻿test('performSync clears stale MX URL / MX Status on newly added rows', () => {
+  const header = NEW_HEADER.concat(['MX URL', 'MX Status']);
+  const sheet = makeSheet([
+    header,
+    mapRow(1, 'Previous Map', 'uid-old').concat(['', '', '', '', '',
+      '=HYPERLINK("https://tm.mania.exchange/mapshow/267804","MX 267804")', 'public',
+    ]),
+    mapRow(2, 'New Map', '').concat(['', '', '', '', '',
+      '=HYPERLINK("https://tm.mania.exchange/mapshow/267804","MX 267804")', 'public',
+    ]),
+  ]);
+  // Simulate the append target already holding copied MX cells (lastRow reports
+  // only the previous data row, as when Sheets fills formulas down on append).
+  sheet.getLastRow = () => 2;
+  const gas = loadGas(sheet);
+
+  const result = gas.performSync({
+    maps: [{
+      uid: 'uid-new', name: 'New Map', author: 'someone', env: 'Stadium',
+      uploaded: '2024-01-02 03:04:05', maptype: 'TrackMania\\PursuitArena', notes: '',
+    }],
+    existing: {},
+  });
+
+  assert.equal(result.newRowsAdded, 1);
+  const row = sheet.grid[2];
+  assert.equal(row[5], 'uid-new');
+  assert.equal(row[12], '');
+  assert.equal(row[13], '');
+  // The previous row keeps its link untouched.
+  assert.equal(sheet.grid[1][12],
+    '=HYPERLINK("https://tm.mania.exchange/mapshow/267804","MX 267804")');
+  assert.equal(sheet.grid[1][13], 'public');
+});
+
 test('performSync fills existing rows using header-resolved data columns', () => {
   const sheet = makeSheet([
     NEW_HEADER,

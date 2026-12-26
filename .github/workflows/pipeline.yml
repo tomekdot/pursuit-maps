@@ -38,6 +38,12 @@ jobs:
           GAS_WEBAPP_URL: ${{ secrets.GAS_WEBAPP_URL }}
         run: python3 pipeline/pipeline.py --action votes
 
+      - name: Update MX links
+        if: success()
+        env:
+          GAS_WEBAPP_URL: ${{ secrets.GAS_WEBAPP_URL }}
+        run: python3 pipeline/pipeline.py --action mx-links
+
       - name: Check column layout and Notes column
         if: success()
         continue-on-error: true

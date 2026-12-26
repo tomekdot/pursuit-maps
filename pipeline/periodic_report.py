@@ -36,7 +36,10 @@ import argparse
 import html
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -338,14 +341,13 @@ def append_snapshot(maps):
     return len(snaps)
 
 
-def ascii_bar(value, max_value, width=28, label=""):
-    if max_value <= 0:
-        filled = 0
-    else:
-        filled = max(1, int(round(width * value / max_value))) if value > 0 else 0
-    bar = "█" * filled + "░" * (width - filled)
-    short = str(label)[:24]
-    return f"{short:<24s} {bar} {value}"
+def share_pct(value, total):
+    if not total:
+        return "0%"
+    pct = 100.0 * value / total
+    if pct >= 10:
+        return f"{int(pct + 0.5)}%"
+    return f"{pct:.1f}%"
 
 
 def fmt_r(v):
@@ -482,7 +484,53 @@ def trend_movers(snapshots, min_votes=10):
     return [e for e, _ in improved], [e for e, _ in declined]
 
 
-def build_report(cadence, do_snapshot=True):
+# ── Report model & renderers ────────────────────────────────────────────────
+
+ICON_PATHS = {
+    "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    "chart": '<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/>',
+    "trophy": '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 0 4h3"/><path d="M17 6h3a2 2 0 0 1 0 4h-3"/>',
+    "flame": '<path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3-1-3 0-6 1-8Z"/>',
+    "check": '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+    "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18Z"/>',
+    "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    "star": '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9Z"/>',
+    "trending": '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    "sparkles": '<path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/>',
+    "printer": '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+}
+
+
+def svg_icon(name, size=18):
+    body = ICON_PATHS.get(name, "")
+    return (
+        f'<svg class="icon" width="{size}" height="{size}" viewBox="0 0 24 24" '
+        'fill="none" stroke="currentColor" stroke-width="1.8" '
+        f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{body}</svg>'
+    )
+
+
+def esc(value):
+    return html.escape(clean_text(str(value)), quote=True)
+
+
+def plain_md(value):
+    """Strip simple markdown emphasis for HTML text nodes."""
+    return str(value).replace("**", "").strip().strip("_")
+
+
+def md_distribution(title, header, items):
+    total = sum(v for _, v in items)
+    L = [f"## {title}", "", f"| {header} | Maps | Share |", "|---|---:|---:|"]
+    for label, count in items:
+        L.append(f"| {md_cell(label or 'Unknown', 40)} | {count} | {share_pct(count, total)} |")
+    L.append("")
+    return L
+
+
+def build_model(cadence, do_snapshot=True):
     dt = now_utc()
     phase = moon_phase_name(dt)
     maps = fetch_sheet_maps()
@@ -496,11 +544,10 @@ def build_report(cadence, do_snapshot=True):
             sys.exit(1)
     snaps = load_history()
     if do_snapshot:
-        ns = append_snapshot(maps)
+        append_snapshot(maps)
         # include the snapshot just written in this run's analysis
         snaps = load_history()
-    else:
-        ns = len(snaps)
+    ns = len(snaps)
 
     total_yn_votes = sum(int(m.get("yn_votes", 0) or 0) for m in maps)
     total_star_votes = sum(int(m.get("stars_total", 0) or 0) for m in maps)
@@ -511,65 +558,44 @@ def build_report(cadence, do_snapshot=True):
 
     cadence_word = "Weekly" if cadence == "weekly" else "Monthly"
     cadence_desc = "~weekly" if cadence == "weekly" else "~monthly"
-    L = []
-    L.append(f"# 🌙 {cadence_word} Pursuit Maps Report — {dt.strftime('%Y-%m-%d')}")
-    L.append("")
-    L.append(f"_Generated {dt.strftime('%Y-%m-%d %H:%M UTC')} · Moon phase: **{phase}** · "
-             f"Reports every 4 moon phases ({cadence_desc})_")
-    L.append("")
+    date_str = dt.strftime("%Y-%m-%d")
+    generated = dt.strftime("%Y-%m-%d %H:%M UTC")
 
-    # ── Summary ──
-    L.append("## 📊 Snapshot")
-    L.append("")
-    L.append(f"- Total maps tracked: **{len(maps)}**")
-    L.append(f"- Maps with a 5-Star rating: **{len(rated)}**")
-    L.append(f"- Maps with a YES/NO rating: **{len(rated_yn)}**")
-    L.append(f"- Total YES/NO votes cast: **{total_yn_votes:,}**")
-    L.append(f"- Total 5-Star votes cast: **{total_star_votes:,}**")
-    L.append(f"- Average 5-Star rating: **{avg_star:.2f}/5**")
-    L.append(f"- Average YES/NO rating: **{avg_yn:.2f}/5**")
-    L.append(f"- Vote-history snapshots on file: **{ns}**")
-    L.append("")
+    model = {
+        "cadence": cadence,
+        "cadence_word": cadence_word,
+        "cadence_desc": cadence_desc,
+        "date": date_str,
+        "generated": generated,
+        "phase": phase,
+        "kpis": [
+            ("Total maps tracked", f"{len(maps)}"),
+            ("Maps with a 5-Star rating", f"{len(rated)}"),
+            ("Maps with a YES/NO rating", f"{len(rated_yn)}"),
+            ("Total YES/NO votes cast", f"{total_yn_votes:,}"),
+            ("Total 5-Star votes cast", f"{total_star_votes:,}"),
+            ("Average 5-Star rating", f"{avg_star:.2f}/5"),
+            ("Average YES/NO rating", f"{avg_yn:.2f}/5"),
+            ("Vote-history snapshots", f"{ns}"),
+        ],
+    }
 
-    # ── Best maps ──
-    L.append("## 🏆 Best Maps (by 5-Star, min. " + str(MIN_VOTES) + " votes)")
-    L.append("")
-    L.append("| # | Map | 5★ Avg | Votes | YN |")
-    L.append("|---|-----|--------|-------|----|")
-    for i, m in enumerate(top_by_stars(maps), 1):
-        L.append(f"| {i} | {md_cell(m['name'], 48)} | {fmt_r(m.get('stars_avg'))} | "
-                 f"{int(m.get('stars_total',0) or 0)} | {fmt_r(m.get('yn_rating'))} |")
-    L.append("")
+    # Best / popular / favourites rankings
+    model["best"] = [
+        [str(i), m["name"], fmt_r(m.get("stars_avg")),
+         str(int(m.get("stars_total", 0) or 0)), fmt_r(m.get("yn_rating"))]
+        for i, m in enumerate(top_by_stars(maps), 1)
+    ]
+    model["popular"] = [
+        [str(i), m["name"], str(int(m.get("stars_total", 0) or 0)), fmt_r(m.get("stars_avg"))]
+        for i, m in enumerate(most_voted(maps), 1)
+    ]
+    model["favourites"] = [
+        [str(i), m["name"], fmt_r(m.get("yn_rating")), str(int(m.get("yn_votes", 0) or 0))]
+        for i, m in enumerate(top_by_yn(maps), 1)
+    ]
 
-    L.append("## 🔥 Most Popular (by 5-Star vote count)")
-    L.append("")
-    L.append("| # | Map | 5★ Votes | 5★ Avg |")
-    L.append("|---|-----|----------|--------|")
-    for i, m in enumerate(most_voted(maps), 1):
-        L.append(f"| {i} | {md_cell(m['name'], 48)} | {int(m.get('stars_total',0) or 0)} | "
-                 f"{fmt_r(m.get('stars_avg'))} |")
-    L.append("")
-
-    L.append("## ✅ Community Favourites (by YES/NO, min. " + str(MIN_VOTES) + " votes)")
-    L.append("")
-    tbyn = top_by_yn(maps)
-    if tbyn:
-        L.append("| # | Map | YN Rating | YN Votes |")
-        L.append("|---|-----|-----------|----------|")
-        for i, m in enumerate(tbyn, 1):
-            L.append(f"| {i} | {md_cell(m['name'], 48)} | {fmt_r(m.get('yn_rating'))} | "
-                     f"{int(m.get('yn_votes',0) or 0)} |")
-    else:
-        L.append("_No maps have enough YES/NO votes yet._")
-    L.append("")
-
-    # ── How maps are being rated / played right now ──
-    L.append("## 🎮 How Maps Are Being Rated Right Now")
-    L.append("")
-    L.append("_We don't have raw play logs, so 'commonly played' is inferred from "
-             "vote activity: maps whose vote counts grow fastest between snapshots "
-             "are the ones people are actively choosing and rating._")
-    L.append("")
+    # How maps are being rated right now
     target_days = 7 if cadence == "weekly" else 28
     baseline = find_baseline_snapshot(snaps, dt - timedelta(days=target_days))
     if baseline is not None and len(snaps) == 1:
@@ -578,97 +604,54 @@ def build_report(cadence, do_snapshot=True):
     active, note = most_active(maps, prev_snap)
     if baseline:
         note = f"{note} (baseline: {baseline.get('timestamp', '?')})"
-    L.append(f"**{note}**")
-    L.append("")
-    if active:
-        L.append("| # | Map | 5★ Total | YN Votes | Recent vote growth |")
-        L.append("|---|-----|----------|----------|--------------------|")
-        for i, (m, d) in enumerate(active, 1):
-            L.append(f"| {i} | {md_cell(m['name'], 44)} | {int(m.get('stars_total',0) or 0)} | "
-                     f"{int(m.get('yn_votes',0) or 0)} | +{d} |")
-    else:
-        L.append("_No vote growth detected yet between snapshots. This section "
-                 "fills in once history accumulates._")
-    L.append("")
+    model["active_note"] = note
+    model["active"] = [
+        [str(i), m["name"], str(int(m.get("stars_total", 0) or 0)),
+         str(int(m.get("yn_votes", 0) or 0)), f"+{d}"]
+        for i, (m, d) in enumerate(active, 1)
+    ]
 
-    # ── Distributions with charts ──
-    L.append("## 🌍 Maps by Environment")
-    L.append("")
-    env_counts = dict(sorted(count_by(maps, "env").items(), key=lambda x: -x[1]))
-    mx = max(env_counts.values()) if env_counts else 0
-    for k, v in env_counts.items():
-        L.append(ascii_bar(v, mx, label=k or "Unknown"))
-    L.append("")
-
-    L.append("## 🎯 Maps by Mode (MapType)")
-    L.append("")
-    mt_counts = map_type_counts(maps)
-    mx = max(mt_counts.values()) if mt_counts else 0
-    for k, v in mt_counts.items():
-        L.append(ascii_bar(v, mx, label=k or "Unknown"))
-    L.append("")
-
-    L.append("## 👤 Top Authors (by map count, top 12)")
-    L.append("")
-    auth_counts = dict(sorted(count_by(maps, "author").items(),
-                              key=lambda x: -x[1])[:12])
-    mx = max(auth_counts.values()) if auth_counts else 0
-    for k, v in auth_counts.items():
-        L.append(ascii_bar(v, mx, label=k or "Unknown"))
-    L.append("")
-
-    L.append("## ⭐ 5-Star Rating Distribution")
-    L.append("")
+    # Distributions
+    model["env_items"] = sorted(count_by(maps, "env").items(), key=lambda x: -x[1])
+    model["mode_items"] = list(map_type_counts(maps).items())
+    model["author_items"] = sorted(count_by(maps, "author").items(),
+                                   key=lambda x: -x[1])[:12]
     hist = rating_histogram(maps, "stars_avg")
-    mx = max(hist.values()) if hist else 0
-    for k in sorted(hist):
-        L.append(ascii_bar(hist[k], mx, label=f"{k:.1f}"))
-    L.append("")
+    model["hist_items"] = [(f"{k:.1f}", hist[k]) for k in sorted(hist)]
 
-    # ── Time trend ──
-    L.append("## 📈 How Ratings Changed Over Time")
-    L.append("")
+    # Time trend
     if len(snaps) >= 2:
-        L.append(f"_Comparing first snapshot ({snaps[0].get('timestamp','?')}) "
-                 f"with latest ({snaps[-1].get('timestamp','?')})._")
-        L.append("")
         improved, declined = trend_movers(snaps)
-        if improved:
-            L.append("**▲ Most improved**")
-            L.append("")
-            L.append("| # | Map | 5★ before→after | YN before→after | Votes (5★ / YN) |")
-            L.append("|---|-----|-----------------|-----------------|-----------------|")
-            for i, e in enumerate(improved[:10], 1):
-                L.append(f"| {i} | {md_cell(e['name'], 44)} | {fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])} | "
-                         f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])} | "
-                         f"{e['stars_total']} / {e['yn_votes']} |")
-            L.append("")
-        if declined:
-            L.append("**▼ Most declined**")
-            L.append("")
-            L.append("| # | Map | 5★ before→after | YN before→after | Votes (5★ / YN) |")
-            L.append("|---|-----|-----------------|-----------------|-----------------|")
-            for i, e in enumerate(declined[:10], 1):
-                L.append(f"| {i} | {md_cell(e['name'], 44)} | {fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])} | "
-                         f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])} | "
-                         f"{e['stars_total']} / {e['yn_votes']} |")
-            L.append("")
-        if improved or declined:
-            L.append("_Only systems rated above 0 in both snapshots with at least 10 votes of that kind are compared._")
-            L.append("")
+        model["trend"] = {
+            "has": True,
+            "range": (f"Comparing first snapshot ({snaps[0].get('timestamp', '?')}) "
+                      f"with latest ({snaps[-1].get('timestamp', '?')})."),
+            "improved": [
+                [str(i), e["name"], f"{fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])}",
+                 f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])}",
+                 f"{e['stars_total']} / {e['yn_votes']}"]
+                for i, e in enumerate(improved[:10], 1)
+            ],
+            "declined": [
+                [str(i), e["name"], f"{fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])}",
+                 f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])}",
+                 f"{e['stars_total']} / {e['yn_votes']}"]
+                for i, e in enumerate(declined[:10], 1)
+            ],
+            "note": "_Only systems rated above 0 in both snapshots with at least 10 votes of that kind are compared._",
+        }
         if not improved and not declined:
-            L.append("_No significant rating changes between snapshots yet._")
-            L.append("")
+            model["trend"]["empty"] = "_No significant rating changes between snapshots yet._"
     else:
-        L.append(f"_Time-series not available yet — only **{ns}** snapshot(s) on file "
-                 f"(this run just created one)._")
-        L.append("Each periodic run appends a snapshot, so this section populates "
-                 "automatically as history builds up (a few weeks of runs).")
-        L.append("")
+        model["trend"] = {
+            "has": False,
+            "note": (f"_Time-series not available yet — only **{ns}** snapshot(s) on file "
+                     f"(this run just created one)._"),
+            "extra": ("Each periodic run appends a snapshot, so this section populates "
+                      "automatically as history builds up (a few weeks of runs)."),
+        }
 
-    # ── New maps since last periodic report ──
-    L.append("## 🆕 New Since Last Report")
-    L.append("")
+    # New maps since last periodic report
     current_uids = {m["uid"] for m in maps}
     prev = {}
     if LAST_REPORT_PATH.exists():
@@ -679,41 +662,598 @@ def build_report(cadence, do_snapshot=True):
             prev = {}
     prev_uids = set(prev.get("uids", []))
     new_uids = current_uids - prev_uids
+    new_section = {"mode": "empty"}
     if prev_uids and new_uids:
-        L.append(f"**{len(new_uids)}** map(s) added since the last periodic report "
-                 f"({prev.get('date', '?')}):")
-        L.append("")
-        L.append("| # | Map | Author | Env | 5★ Avg |")
-        L.append("|---|-----|--------|-----|--------|")
+        rows = []
         for i, uid in enumerate(sorted(new_uids), 1):
             m = next((x for x in maps if x["uid"] == uid), None)
             if not m:
                 continue
-            L.append(f"| {i} | {md_cell(m['name'], 44)} | {md_cell(m.get('author','') or '—', 24)} | "
-                     f"{md_cell(m.get('env','') or '—', 24)} | {fmt_r(m.get('stars_avg'))} |")
-        L.append("")
+            rows.append([
+                str(i), m["name"], m.get("author", "") or "—",
+                m.get("env", "") or "—", fmt_r(m.get("stars_avg")),
+            ])
+        new_section = {
+            "mode": "rows",
+            "intro": (f"**{len(new_uids)}** map(s) added since the last periodic report "
+                      f"({prev.get('date', '?')}):"),
+            "rows": rows,
+        }
     elif not prev_uids:
-        L.append("_This is the first periodic report, so all tracked maps form the "
-                 "baseline for future 'new maps' comparisons._")
-        L.append("")
+        new_section = {
+            "mode": "empty",
+            "text": ("_This is the first periodic report, so all tracked maps form the "
+                     "baseline for future 'new maps' comparisons._"),
+        }
     else:
-        L.append("_No new maps since the previous periodic report._")
+        new_section = {
+            "mode": "empty",
+            "text": "_No new maps since the previous periodic report._",
+        }
+    model["new_maps"] = new_section
+    model["uids"] = sorted(current_uids)
+    return model
+
+
+def render_markdown(m):
+    L = []
+    L.append(f"# 🌙 {m['cadence_word']} Pursuit Maps Report — {m['date']}")
+    L.append("")
+    L.append(f"_Generated {m['generated']} · Moon phase: **{m['phase']}** · "
+             f"Reports every 4 moon phases ({m['cadence_desc']})_")
+    L.append("")
+
+    L.append("## 📊 Snapshot")
+    L.append("")
+    for label, value in m["kpis"]:
+        L.append(f"- {label}: **{value}**")
+    L.append("")
+
+    L.append("## 🏆 Best Maps (by 5-Star, min. " + str(MIN_VOTES) + " votes)")
+    L.append("")
+    L.append("| # | Map | 5★ Avg | Votes | YN |")
+    L.append("|---|-----|--------|-------|----|")
+    for rank, name, avg, votes, yn in m["best"]:
+        L.append(f"| {rank} | {md_cell(name, 48)} | {avg} | {votes} | {yn} |")
+    L.append("")
+
+    L.append("## 🔥 Most Popular (by 5-Star vote count)")
+    L.append("")
+    L.append("| # | Map | 5★ Votes | 5★ Avg |")
+    L.append("|---|-----|----------|--------|")
+    for rank, name, votes, avg in m["popular"]:
+        L.append(f"| {rank} | {md_cell(name, 48)} | {votes} | {avg} |")
+    L.append("")
+
+    L.append("## ✅ Community Favourites (by YES/NO, min. " + str(MIN_VOTES) + " votes)")
+    L.append("")
+    if m["favourites"]:
+        L.append("| # | Map | YN Rating | YN Votes |")
+        L.append("|---|-----|-----------|----------|")
+        for rank, name, rating, votes in m["favourites"]:
+            L.append(f"| {rank} | {md_cell(name, 48)} | {rating} | {votes} |")
+    else:
+        L.append("_No maps have enough YES/NO votes yet._")
+    L.append("")
+
+    L.append("## 🎮 How Maps Are Being Rated Right Now")
+    L.append("")
+    L.append("_We don't have raw play logs, so 'commonly played' is inferred from "
+             "vote activity: maps whose vote counts grow fastest between snapshots "
+             "are the ones people are actively choosing and rating._")
+    L.append("")
+    L.append(f"**{m['active_note']}**")
+    L.append("")
+    if m["active"]:
+        L.append("| # | Map | 5★ Total | YN Votes | Recent vote growth |")
+        L.append("|---|-----|----------|----------|--------------------|")
+        for rank, name, total, yn, growth in m["active"]:
+            L.append(f"| {rank} | {md_cell(name, 44)} | {total} | {yn} | {growth} |")
+    else:
+        L.append("_No vote growth detected yet between snapshots. This section "
+                 "fills in once history accumulates._")
+    L.append("")
+
+    L.extend(md_distribution("🌍 Maps by Environment", "Environment", m["env_items"]))
+    L.extend(md_distribution("🎯 Maps by Mode (MapType)", "Mode", m["mode_items"]))
+    L.extend(md_distribution("👤 Top Authors (by map count, top 12)", "Author", m["author_items"]))
+    L.extend(md_distribution("⭐ 5-Star Rating Distribution", "5★ Rating", m["hist_items"]))
+
+    L.append("## 📈 How Ratings Changed Over Time")
+    L.append("")
+    tr = m["trend"]
+    if tr["has"]:
+        L.append(f"_{tr['range']}_")
+        L.append("")
+        for heading, rows in (("**▲ Most improved**", tr["improved"]),
+                              ("**▼ Most declined**", tr["declined"])):
+            if not rows:
+                continue
+            L.append(heading)
+            L.append("")
+            L.append("| # | Map | 5★ before→after | YN before→after | Votes (5★ / YN) |")
+            L.append("|---|-----|-----------------|-----------------|-----------------|")
+            for rank, name, st, yn, votes in rows:
+                L.append(f"| {rank} | {md_cell(name, 44)} | {st} | {yn} | {votes} |")
+            L.append("")
+        if tr.get("empty"):
+            L.append(tr["empty"])
+            L.append("")
+        else:
+            L.append(tr["note"])
+            L.append("")
+    else:
+        L.append(tr["note"])
+        L.append(tr["extra"])
         L.append("")
 
-    report = "\n".join(L)
+    L.append("## 🆕 New Since Last Report")
+    L.append("")
+    nm = m["new_maps"]
+    if nm["mode"] == "rows":
+        L.append(nm["intro"])
+        L.append("")
+        L.append("| # | Map | Author | Env | 5★ Avg |")
+        L.append("|---|-----|--------|-----|--------|")
+        for rank, name, author, env, avg in nm["rows"]:
+            L.append(f"| {rank} | {md_cell(name, 44)} | {md_cell(author, 24)} | "
+                     f"{md_cell(env, 24)} | {avg} |")
+        L.append("")
+    else:
+        L.append(nm["text"])
+        L.append("")
+    return "\n".join(L)
+
+
+REPORT_CSS = """
+:root {
+  --bg-canvas: #0a0f16;
+  --bg-surface: #111925;
+  --bg-elevated: #162231;
+  --border-subtle: #233246;
+  --text: #eaf2fb;
+  --text-muted: #9db0c4;
+  --accent: #4da3ff;
+  --accent-strong: #7cc0ff;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 520px at 12% -12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+    var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.icon { flex: 0 0 auto; display: block; }
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.card {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-elevated) 58%, var(--bg-surface)),
+    var(--bg-surface));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 14px 34px rgba(0,0,0,.26);
+  padding: 22px;
+  min-width: 0;
+}
+.hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 26px 28px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: .82rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 10px 0 8px;
+  font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+}
+.meta { margin: 0; color: var(--text-muted); font-size: .93rem; line-height: 1.55; }
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  min-height: 40px;
+  background: var(--accent);
+  color: #05121f;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: background .18s ease, transform .18s ease;
+}
+.btn-primary:hover { background: var(--accent-strong); transform: translateY(-1px); }
+.btn-primary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  container-type: inline-size;
+}
+.kpi {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  padding: 16px;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kpi-label { color: var(--text-muted); font-size: .82rem; font-weight: 550; line-height: 1.35; }
+.kpi-value { font-size: 1.55rem; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.section-head { margin-bottom: 14px; }
+.section-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 1.12rem;
+  letter-spacing: -.01em;
+}
+.section-head h2 .icon { color: var(--accent); }
+.section-sub { margin: 6px 0 0; color: var(--text-muted); font-size: .84rem; }
+.note { margin: 0 0 12px; color: var(--text-muted); font-size: .88rem; line-height: 1.55; }
+.table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th {
+  text-align: left;
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 58%, transparent);
+  vertical-align: top;
+  line-height: 1.45;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-name { min-width: 220px; }
+.bar-list { display: grid; gap: 12px; }
+.bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 5px;
+  font-size: .9rem;
+}
+.bar-label { font-weight: 560; overflow-wrap: anywhere; }
+.bar-value { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar-share { margin-left: 4px; color: var(--text-muted); font-size: .82rem; font-weight: 500; }
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 78%, var(--border-subtle));
+  overflow: hidden;
+}
+.bar-fill {
+  width: var(--pct, 0%);
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+.footer { color: var(--text-muted); font-size: .8rem; text-align: center; padding-top: 4px; }
+@container (max-width: 520px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .page { padding: 16px 12px 36px; gap: 14px; }
+  .card { padding: 16px; border-radius: 16px; }
+  .hero { padding: 18px; }
+  .kpi { min-height: 88px; padding: 13px; }
+  .kpi-value { font-size: 1.3rem; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :root {
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f5f8fc;
+    --border-subtle: #d5dde8;
+    --text: #111827;
+    --text-muted: #4b5563;
+    --accent: #2563eb;
+    --accent-strong: #1d4ed8;
+  }
+  html { color-scheme: light; }
+  body { background: #ffffff; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: none; padding: 0; gap: 12px; }
+  .card {
+    background: #ffffff;
+    box-shadow: none;
+    border: 1px solid #d5dde8;
+    border-radius: 12px;
+    padding: 16px;
+    break-inside: avoid;
+  }
+  .hero { border: 0; padding: 0 0 10px; }
+  .btn-primary { display: none !important; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi { min-height: 0; padding: 10px 12px; }
+  .kpi-value { font-size: 1.15rem; }
+  h1 { font-size: 1.55rem; }
+  .section-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  table { font-size: 8.5pt; }
+  th, td { padding: 5px 7px; }
+  .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+"""
+
+
+def html_table(headers, rows, numeric=()):
+    out = ['<div class="table-wrap"><table><thead><tr>']
+    for i, h in enumerate(headers):
+        cls = ' class="num"' if i in numeric else ""
+        out.append(f"<th{cls}>{esc(h)}</th>")
+    out.append("</tr></thead><tbody>")
+    for row in rows:
+        out.append("<tr>")
+        for i, cell in enumerate(row):
+            classes = []
+            if i in numeric:
+                classes.append("num")
+            if i == 1 and len(row) >= 4 and not str(cell).lstrip("+-").isdigit():
+                classes.append("map-name")
+            cls = f' class="{" ".join(classes)}"' if classes else ""
+            out.append(f"<td{cls}>{esc(cell)}</td>")
+        out.append("</tr>")
+    out.append("</tbody></table></div>")
+    return "".join(out)
+
+
+def html_distribution(title, icon_name, items, label_header):
+    total = sum(v for _, v in items)
+    mx = max((v for _, v in items), default=0) or 1
+    out = ['<section class="card">']
+    out.append(f'<div class="section-head"><h2>{svg_icon(icon_name)}<span>{esc(title)}</span></h2></div>')
+    if not items:
+        out.append('<p class="note">_No data yet._</p>')
+    else:
+        out.append('<div class="bar-list">')
+        for label, count in items:
+            pct = round(100.0 * count / mx, 1)
+            share = share_pct(count, total)
+            shown = label or "Unknown"
+            out.append(
+                '<div class="bar-row">'
+                '<div class="bar-head">'
+                f'<span class="bar-label">{esc(label or "Unknown")}</span>'
+                f'<span class="bar-value">{count}<span class="bar-share">{share}</span></span>'
+                '</div>'
+                f'<div class="bar-track" role="img" aria-label="{esc(label or "Unknown")}: {count} of {total} ({share})">'
+                f'<div class="bar-fill" style="--pct:{pct}%"></div></div>'
+                '</div>'
+            )
+        out.append("</div>")
+    out.append("</section>")
+    return "\n".join(out)
+
+
+def render_html(m):
+    parts = []
+    parts.append("<!doctype html>")
+    parts.append('<html lang="en"><head><meta charset="utf-8">')
+    parts.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    parts.append(f"<title>{esc(m['cadence_word'])} Pursuit Maps Report — {esc(m['date'])}</title>")
+    parts.append(f"<style>{REPORT_CSS}</style></head><body><main class=\"page\">")
+
+    parts.append(f"""
+<header class="hero card">
+  <div>
+    <p class="eyebrow">{svg_icon('moon', 16)}<span>{esc(m['cadence_word'])} report · Moon phase: {esc(m['phase'])}</span></p>
+    <h1>Pursuit Maps Report</h1>
+    <p class="meta">Generated {esc(m['generated'])} · Reports every 4 moon phases ({esc(m['cadence_desc'])})</p>
+  </div>
+  <button class="btn-primary" type="button" onclick="window.print()">{svg_icon('printer', 17)}<span>Save as PDF</span></button>
+</header>""")
+
+    parts.append('<section class="kpi-grid" aria-label="Snapshot">')
+    for label, value in m["kpis"]:
+        parts.append(f'<div class="kpi"><span class="kpi-label">{esc(label)}</span>'
+                     f'<span class="kpi-value">{esc(value)}</span></div>')
+    parts.append("</section>")
+
+    def section(title, icon_name, body, subtitle=""):
+        sub = f'<p class="section-sub">{esc(subtitle)}</p>' if subtitle else ""
+        return (f'<section class="card"><div class="section-head">'
+                f'<h2>{svg_icon(icon_name)}<span>{esc(title)}</span></h2>{sub}</div>{body}</section>')
+
+    parts.append(section(
+        f"Best Maps (by 5-Star, min. {MIN_VOTES} votes)", "trophy",
+        html_table(["#", "Map", "5★ Avg", "Votes", "YN"], m["best"], numeric=(0, 2, 3, 4))))
+    parts.append(section(
+        "Most Popular (by 5-Star vote count)", "flame",
+        html_table(["#", "Map", "5★ Votes", "5★ Avg"], m["popular"], numeric=(0, 2, 3))))
+    if m["favourites"]:
+        fav_body = html_table(["#", "Map", "YN Rating", "YN Votes"], m["favourites"], numeric=(0, 2, 3))
+    else:
+        fav_body = '<p class="note">No maps have enough YES/NO votes yet.</p>'
+    parts.append(section(
+        f"Community Favourites (by YES/NO, min. {MIN_VOTES} votes)", "check", fav_body))
+
+    active_intro = ('<p class="note">We don\'t have raw play logs, so \'commonly played\' is '
+                    'inferred from vote activity: maps whose vote counts grow fastest between '
+                    'snapshots are the ones people are actively choosing and rating.</p>')
+    active_body = active_intro + f'<p class="note"><strong>{esc(m["active_note"])}</strong></p>'
+    if m["active"]:
+        active_body += html_table(
+            ["#", "Map", "5★ Total", "YN Votes", "Recent vote growth"],
+            m["active"], numeric=(0, 2, 3, 4))
+    else:
+        active_body += ('<p class="note">No vote growth detected yet between snapshots. '
+                        'This section fills in once history accumulates.</p>')
+    parts.append(section("How Maps Are Being Rated Right Now", "activity", active_body))
+
+    parts.append('<div class="section-grid">')
+    parts.append(html_distribution("Maps by Environment", "globe", m["env_items"], "Environment"))
+    parts.append(html_distribution("Maps by Mode (MapType)", "target", m["mode_items"], "Mode"))
+    parts.append(html_distribution("Top Authors (by map count, top 12)", "users",
+                                   m["author_items"], "Author"))
+    parts.append(html_distribution("5-Star Rating Distribution", "star", m["hist_items"], "5★ Rating"))
+    parts.append('</div>')
+
+    tr = m["trend"]
+    if tr["has"]:
+        trend_body = f'<p class="note">{esc(tr["range"])}</p>'
+        for heading, rows in (("▲ Most improved", tr["improved"]),
+                              ("▼ Most declined", tr["declined"])):
+            if not rows:
+                continue
+            trend_body += f'<p class="note"><strong>{esc(heading)}</strong></p>'
+            trend_body += html_table(
+                ["#", "Map", "5★ before→after", "YN before→after", "Votes (5★ / YN)"],
+                rows, numeric=(0, 4))
+        trend_body += f'<p class="note">{esc(plain_md(tr.get("empty") or tr["note"]))}</p>'
+    else:
+        trend_body = (f'<p class="note">{esc(plain_md(tr["note"]))}</p>'
+                      f'<p class="note">{esc(tr["extra"])}</p>')
+    parts.append(section("How Ratings Changed Over Time", "trending", trend_body))
+
+    nm = m["new_maps"]
+    if nm["mode"] == "rows":
+        new_body = f'<p class="note">{esc(plain_md(nm["intro"]))}</p>'
+        new_body += html_table(["#", "Map", "Author", "Env", "5★ Avg"],
+                               nm["rows"], numeric=(0, 4))
+    else:
+        new_body = f'<p class="note">{esc(plain_md(nm["text"]))}</p>'
+    parts.append(section("New Since Last Report", "sparkles", new_body))
+
+    parts.append('<footer class="footer">Generated from the live Pursuit Channels New sheet · '
+                 'Pursuit Maps Pipeline</footer>')
+    parts.append("</main></body></html>")
+    return "\n".join(parts)
+
+
+def find_pdf_browser():
+    candidates = []
+    for name in ("msedge", "chrome", "google-chrome", "google-chrome-stable",
+                 "chromium", "chromium-browser"):
+        found = shutil.which(name)
+        if found:
+            candidates.append(found)
+    if sys.platform == "win32":
+        candidates += [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ]
+    for cand in candidates:
+        if cand and Path(cand).exists():
+            return cand
+    return None
+
+
+def export_pdf(html_path, pdf_path):
+    """Render a generated HTML report to PDF using a local headless browser."""
+    browser = find_pdf_browser()
+    if not browser:
+        print("WARNING: no Chromium/Edge/Chrome browser found; PDF skipped.", file=sys.stderr)
+        return False
+    pdf_path = Path(pdf_path)
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    if pdf_path.exists():
+        pdf_path.unlink()
+    url = Path(html_path).resolve().as_uri()
+    profile = tempfile.mkdtemp(prefix="pursuit-report-pdf-")
+    try:
+        for headless in ("--headless=new", "--headless"):
+            cmd = [
+                browser, headless, "--disable-gpu", "--no-first-run",
+                "--no-default-browser-check", "--disable-extensions",
+                f"--user-data-dir={profile}",
+                "--no-pdf-header-footer", f"--print-to-pdf={pdf_path}", url,
+            ]
+            try:
+                subprocess.run(cmd, check=False, timeout=90,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception as exc:  # pragma: no cover - browser-specific
+                print(f"WARNING: PDF export failed: {exc}", file=sys.stderr)
+                continue
+            if pdf_path.exists() and pdf_path.stat().st_size > 0:
+                return True
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+    print("WARNING: PDF export did not produce a file.", file=sys.stderr)
+    return False
+
+
+def build_report(cadence, do_snapshot=True, do_pdf=False):
+    model = build_model(cadence, do_snapshot=do_snapshot)
+    report = render_markdown(model)
+    html_report = render_html(model)
 
     # Persist state
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     LATEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    dated = REPORTS_DIR / f"{dt.strftime('%Y-%m-%d')}.md"
+    dated = REPORTS_DIR / f"{model['date']}.md"
     dated.write_text(report, encoding="utf-8")
     LATEST_PATH.write_text(report, encoding="utf-8")
+    dated_html = dated.with_suffix(".html")
+    latest_html = LATEST_PATH.with_suffix(".html")
+    dated_html.write_text(html_report, encoding="utf-8")
+    latest_html.write_text(html_report, encoding="utf-8")
+    if do_pdf:
+        if export_pdf(dated_html, dated.with_suffix(".pdf")):
+            shutil.copyfile(dated.with_suffix(".pdf"), LATEST_PATH.with_suffix(".pdf"))
+
     with open(LAST_RUN_PATH, "w", encoding="utf-8") as f:
-        json.dump({"ts": dt.timestamp(), "date": dt.strftime("%Y-%m-%d"),
-                   "cadence": cadence, "phase": phase}, f, indent=2)
+        json.dump({"ts": now_utc().timestamp(), "date": model["date"],
+                   "cadence": cadence, "phase": model["phase"]}, f, indent=2)
     with open(LAST_REPORT_PATH, "w", encoding="utf-8") as f:
-        json.dump({"date": dt.strftime("%Y-%m-%d"), "uids": sorted(current_uids)},
-                  f, indent=2)
+        json.dump({"date": model["date"], "uids": model["uids"]}, f, indent=2)
     return report, dated
 
 
@@ -726,14 +1266,21 @@ def main():
     ap.add_argument("--force", action="store_true", help="Ignore due-check")
     ap.add_argument("--no-snapshot", action="store_true",
                     help="Don't append to vote_history.json")
+    ap.add_argument("--pdf", action="store_true",
+                    help="Also export the HTML report to PDF with a local headless browser")
     args = ap.parse_args()
 
     if args.auto and not args.force and not is_due(args.cadence):
         print("Periodic report not due yet (cadence=%s). Skipping." % args.cadence)
         return 0
 
-    report, path = build_report(args.cadence, do_snapshot=not args.no_snapshot)
+    report, path = build_report(args.cadence, do_snapshot=not args.no_snapshot,
+                                do_pdf=args.pdf)
     print(f"Report written: {path}")
+    print(f"HTML written: {path.with_suffix('.html')}")
+    pdf_path = path.with_suffix(".pdf")
+    if args.pdf and pdf_path.exists():
+        print(f"PDF written: {pdf_path}")
     print(f"Length: {len(report)} chars, {report.count(chr(10))+1} lines")
     return 0
 

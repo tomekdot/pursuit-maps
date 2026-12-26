@@ -18,7 +18,7 @@ ManiaPlanet Feedback (page 106) + ManiaExchange
 
 - **Automated Map Discovery:** Compares Feedback against the target sheet to detect missing maps, appends new entries, and keeps column `A` numbered sequentially.
 - **Daily Vote Tracking:** Updates YES/NO ratings, 5-Star averages, and vote totals while archiving time-series snapshots in `data/vote_history.json`.
-- **Daily & Periodic Reporting:** Generates daily vote-change digests (`vote_report.md`) and periodic community reports (`reports/latest_periodic.md`) covering top-rated maps, risers/fallers, rating momentum, and environment/mode/author breakdowns.
+- **Daily & Periodic Reporting:** Generates daily vote-change digests (`vote_report.md`) and periodic community reports (`reports/latest_periodic.md`, plus styled `.html` and `.pdf` versions) covering top-rated maps, risers/fallers, rating momentum, and environment/mode/author breakdowns.
 - **Header-Safe Writes & Validation:** Resolves columns dynamically from row 1 headers (`pipeline/sheet_columns.py` in Python, `getColumnMap()` in `PursuitMaps.gs`) and enforces per-column data shapes so ratings, vote counts, and manual notes cannot overwrite each other.
 - **CI Automation:** Runs daily at **05:00 UTC** via GitHub Actions (`.github/workflows/pipeline.yml`).
 
@@ -41,8 +41,10 @@ pursuit-maps/
 │   └── missing_maps.json        # Maps on Feedback missing from Sheets
 ├── vote_report.md               # Latest daily vote-change report
 ├── reports/
-│   ├── periodic/                # Dated community reports (YYYY-MM-DD.md)
-│   └── latest_periodic.md       # Latest community report
+│   ├── periodic/                # Dated community reports (YYYY-MM-DD.md/.html/.pdf)
+│   ├── latest_periodic.md       # Latest community report (Markdown)
+│   ├── latest_periodic.html     # Styled HTML report (Save as PDF button)
+│   └── latest_periodic.pdf      # Print-ready PDF export
 ├── assets/thumbnails/           # Cached map thumbnails
 ├── docs/                        # Additional project documentation
 └── .github/workflows/
@@ -106,9 +108,13 @@ python3 pipeline/pipeline.py --action repair-notes --apply  # Clear stray vote c
 ### Periodic Community Reports
 
 ```bash
-python3 pipeline/periodic_report.py --cadence weekly  # Generate weekly community digest
+python3 pipeline/periodic_report.py --cadence weekly  # Generate weekly digest (MD + HTML)
 python3 pipeline/periodic_report.py --auto            # Generate only if due (used in CI)
+python3 pipeline/periodic_report.py --cadence weekly --pdf  # Also export PDF via headless browser
+python3 pipeline/periodic_report.py --cadence monthly --pdf # Monthly report + PDF
 ```
+
+Open `reports/latest_periodic.html` for the styled dashboard-style report with charts, or use its **Save as PDF** button. CI generates the PDF automatically when a Chromium/Chrome/Edge browser is available.
 
 ## Sheet Schema & Data Integrity
 
@@ -137,7 +143,7 @@ python3 pipeline/periodic_report.py --auto            # Generate only if due (us
   - `Pursuit Maps → Check Notes column`
   - `Pursuit Maps → Fix Notes column only`
   - `Pursuit Maps → Fix shifted YN/5-Star columns` (migrates legacy shifted rows while preserving real notes such as `no OffZone wall`)
-- **MX Links & Visibility:** `--action mx-links` looks each sheet UID up on ManiaExchange (`get_map_info`), falls back to an exact map-name search when the UID is unknown, and fills the optional `MX URL` / `MX Status` columns. `MX URL` is a clickable `HYPERLINK` formula; `MX Status` reports whether the map is `public`, `unlisted`, `unreleased`, `private`, only a `name match` (same name, different UID - the link may point at another map version) or `not found`. Resolved links are cached in `data/mx_links.json`; failures are retried on the next run. The GAS Web App must be redeployed for the `mx_links` action.
+- **MX Links & Visibility:** `--action mx-links` looks each sheet UID up on ManiaExchange (`get_map_info`), falls back to an exact map-name search when the UID is unknown, and fills the optional `MX URL` / `MX Status` columns. `MX URL` is a clickable `HYPERLINK` formula; `MX Status` reports whether the map is `public`, `unlisted`, `unreleased`, `private`, only a `name match` (same name, different UID - the link may point at another map version) or `not found`. Resolved links are cached in `data/mx_links.json`; failures are retried on the next run. The daily workflow runs `--action mx-links` after votes so newly discovered maps get their own link and status immediately. GAS `performSync` also clears copied MX cells on new rows; redeploy the Web App for that extra safeguard.
 
 ## Automation (GitHub Actions)
 

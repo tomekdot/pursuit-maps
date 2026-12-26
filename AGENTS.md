@@ -53,7 +53,7 @@ Writers must validate value shapes before writing. `Notes` is validated/repaired
 - **GAS deployment:** saving `PursuitMaps.gs` in the editor does not update the live `/exec` Web App. Redeploy via **Deploy → Manage deployments → Edit → Version: New version → Deploy**.
 - **GAS URL secret:** local `pipeline/gas_url.txt` is gitignored; CI uses repository secret `GAS_WEBAPP_URL`. Never commit the URL.
 - **MX metadata:** MX `get_map_info/id/<UID>` returns `{}` for unlisted/removed maps. Some older rows in the sheet have blank author/environment/uploaded/MapType for this reason. Do not guess missing metadata blindly; recover it from verified historical sources by UID where possible.
-- **MX links:** `--action mx-links` resolves each sheet UID with `get_map_info`, falls back to an exact-name search, and fills the optional `MX URL` / `MX Status` columns via GAS (`mx_links` action). A name match is not the same map: keep the `name match` status so nobody trusts the link as UID-verified. Resolved links are cached in `data/mx_links.json` (gitignored); not-found maps are retried every run.
+- **MX links:** `--action mx-links` resolves each sheet UID with `get_map_info`, falls back to an exact-name search, and fills the optional `MX URL` / `MX Status` columns via GAS (`mx_links` action). A name match is not the same map: keep the `name match` status so nobody trusts the link as UID-verified. Resolved links are cached in `data/mx_links.json` (gitignored); not-found maps are retried every run. The daily workflow runs `mx-links` after `votes` so newly added sheet rows get their own links instead of inheriting a copied formula; GAS `performSync` also blanks MX URL / MX Status on brand-new rows (requires redeploy for the GAS change).
 - **Per-map metadata backfill:** `action_sync` should fill empty metadata cells on existing rows from MX when available, using the GAS `existing` payload (keys C/D/E/G resolve by header name).
 - **Periodic reports:**
   - Decode HTML entities (`html.unescape`) in names/authors/etc. before rendering; escape `|` in Markdown table cells (`clean_text`, `md_cell`).
@@ -61,6 +61,7 @@ Writers must validate value shapes before writing. `Notes` is validated/repaired
   - `trend_movers` requires a non-zero rating in both snapshots and minimum 10 votes for the relevant rating system; otherwise deltas are ignored. Show vote counts in trend tables.
   - `MapType` counts strip a leading `TrackMania\` case-insensitively and merge variants.
   - `append_snapshot` skips appending only if every map is present and unchanged; a replaced map with the same count is still a change.
+  - Outputs Markdown (`latest_periodic.md`, tables instead of block-character bars) plus a styled self-contained HTML dashboard (`latest_periodic.html`) and optional print-ready PDF (`--pdf` via local headless Chromium/Edge/Chrome; old PDF removed before export). Dated `.md`/`.html`/`.pdf` copies live under `reports/periodic/`.
   - Write files with context managers (`with open(...)`), not bare `open(...)`.
 - **Feedback parsing:** YES/NO and 5 STARS are separate rating systems on each map card. Most maps have only 5-Star votes; do not conflate them.
 - **GAS payloads:** for large batches prefer POST JSON to the Web App. `sync` adds new rows in A..G and fills existing blanks; `votes` updates only vote columns resolved from headers.
@@ -96,6 +97,7 @@ python3 pipeline/pipeline.py --action repair-notes       # preview
 python3 pipeline/pipeline.py --action repair-notes --apply
 python3 pipeline/pipeline.py --action mx-links           # fill MX URL / MX Status
 python3 pipeline/periodic_report.py --cadence weekly
+python3 pipeline/periodic_report.py --cadence weekly --pdf
 python3 pipeline/periodic_report.py --auto
 ```
 

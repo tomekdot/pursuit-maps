@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Pursuit Maps Report — 2026-12-26</title>
+<style>
+:root {
+  --bg-canvas: #0a0f16;
+  --bg-surface: #111925;
+  --bg-elevated: #162231;
+  --border-subtle: #233246;
+  --text: #eaf2fb;
+  --text-muted: #9db0c4;
+  --accent: #4da3ff;
+  --accent-strong: #7cc0ff;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 520px at 12% -12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+    var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.icon { flex: 0 0 auto; display: block; }
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.card {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg-elevated) 58%, var(--bg-surface)),
+    var(--bg-surface));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 14px 34px rgba(0,0,0,.26);
+  padding: 22px;
+  min-width: 0;
+}
+.hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 26px 28px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: .82rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 10px 0 8px;
+  font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+}
+.meta { margin: 0; color: var(--text-muted); font-size: .93rem; line-height: 1.55; }
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  min-height: 40px;
+  background: var(--accent);
+  color: #05121f;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: background .18s ease, transform .18s ease;
+}
+.btn-primary:hover { background: var(--accent-strong); transform: translateY(-1px); }
+.btn-primary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  container-type: inline-size;
+}
+.kpi {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  padding: 16px;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kpi-label { color: var(--text-muted); font-size: .82rem; font-weight: 550; line-height: 1.35; }
+.kpi-value { font-size: 1.55rem; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.section-head { margin-bottom: 14px; }
+.section-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 1.12rem;
+  letter-spacing: -.01em;
+}
+.section-head h2 .icon { color: var(--accent); }
+.section-sub { margin: 6px 0 0; color: var(--text-muted); font-size: .84rem; }
+.note { margin: 0 0 12px; color: var(--text-muted); font-size: .88rem; line-height: 1.55; }
+.table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th {
+  text-align: left;
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 58%, transparent);
+  vertical-align: top;
+  line-height: 1.45;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-name { min-width: 220px; }
+.bar-list { display: grid; gap: 12px; }
+.bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 5px;
+  font-size: .9rem;
+}
+.bar-label { font-weight: 560; overflow-wrap: anywhere; }
+.bar-value { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar-share { margin-left: 4px; color: var(--text-muted); font-size: .82rem; font-weight: 500; }
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 78%, var(--border-subtle));
+  overflow: hidden;
+}
+.bar-fill {
+  width: var(--pct, 0%);
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+.footer { color: var(--text-muted); font-size: .8rem; text-align: center; padding-top: 4px; }
+@container (max-width: 520px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .page { padding: 16px 12px 36px; gap: 14px; }
+  .card { padding: 16px; border-radius: 16px; }
+  .hero { padding: 18px; }
+  .kpi { min-height: 88px; padding: 13px; }
+  .kpi-value { font-size: 1.3rem; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :root {
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f5f8fc;
+    --border-subtle: #d5dde8;
+    --text: #111827;
+    --text-muted: #4b5563;
+    --accent: #2563eb;
+    --accent-strong: #1d4ed8;
+  }
+  html { color-scheme: light; }
+  body { background: #ffffff; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: none; padding: 0; gap: 12px; }
+  .card {
+    background: #ffffff;
+    box-shadow: none;
+    border: 1px solid #d5dde8;
+    border-radius: 12px;
+    padding: 16px;
+    break-inside: avoid;
+  }
+  .hero { border: 0; padding: 0 0 10px; }
+  .btn-primary { display: none !important; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi { min-height: 0; padding: 10px 12px; }
+  .kpi-value { font-size: 1.15rem; }
+  h1 { font-size: 1.55rem; }
+  .section-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  table { font-size: 8.5pt; }
+  th, td { padding: 5px 7px; }
+  .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style></head><body><main class="page">
+
+<header class="hero card">
+  <div>
+    <p class="eyebrow"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Weekly report · Moon phase: Full Moon</span></p>
+    <h1>Pursuit Maps Report</h1>
+    <p class="meta">Generated 2026-12-26 15:59 UTC · Reports every 4 moon phases (~weekly)</p>
+  </div>
+  <button class="btn-primary" type="button" onclick="window.print()"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Save as PDF</span></button>
+</header>
+<section class="kpi-grid" aria-label="Snapshot">
+<div class="kpi"><span class="kpi-label">Total maps tracked</span><span class="kpi-value">361</span></div>
+<div class="kpi"><span class="kpi-label">Maps with a 5-Star rating</span><span class="kpi-value">317</span></div>
+<div class="kpi"><span class="kpi-label">Maps with a YES/NO rating</span><span class="kpi-value">52</span></div>
+<div class="kpi"><span class="kpi-label">Total YES/NO votes cast</span><span class="kpi-value">13,524</span></div>
+<div class="kpi"><span class="kpi-label">Total 5-Star votes cast</span><span class="kpi-value">35,183</span></div>
+<div class="kpi"><span class="kpi-label">Average 5-Star rating</span><span class="kpi-value">3.68/5</span></div>
+<div class="kpi"><span class="kpi-label">Average YES/NO rating</span><span class="kpi-value">3.01/5</span></div>
+<div class="kpi"><span class="kpi-label">Vote-history snapshots</span><span class="kpi-value">90</span></div>
+</section>
+<section class="card"><div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 0 4h3"/><path d="M17 6h3a2 2 0 0 1 0 4h-3"/></svg><span>Best Maps (by 5-Star, min. 20 votes)</span></h2></div><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Map</th><th class="num">5★ Avg</th><th class="num">Votes</th><th class="num">YN</th></tr></thead><tbody><tr><td class="num">1</td><td class="map-name">P l u s  b y  K i K i 1 1 3</td><td class="num">4.4/5</td><td class="num">29</td><td class="num">—</td></tr><tr><td class="num">2</td><td class="map-name">42K ants [WR]</td><td class="num">4.3/5</td><td class="num">28</td><td class="num">—</td></tr><tr><td class="num">3</td><td class="map-name">Pursuit - Thunderbowl</td><td class="num">4.3/5</td><td class="num">24</td><td class="num">—</td></tr><tr><td class="num">4</td><td class="map-name">Pursuit - Surrounded</td><td class="num">4.2/5</td><td class="num">44</td><td class="num">—</td></tr><tr><td class="num">5</td><td class="map-name">Pursuit - Rocket Mania</td><td class="num">4.2/5</td><td class="num">42</td><td class="num">—</td></tr><tr><td class="num">6</td><td class="map-name">Pursuit - Lunar Landing</td><td class="num">4.2/5</td><td class="num">33</td><td class="num">—</td></tr><tr><td class="num">7</td><td class="map-name">Pursuit - this map exists because im bored V2</td><td class="num">4.2/5</td><td class="num">27</td><td class="num">—</td></tr><tr><td class="num">8</td><td class="map-name">Goal Hunt Christmas #20 &quot;Another dirt map?&quot; &quot;yes al&quot;</td><td class="num">4.2/5</td><td class="num">26</td><td class="num">—</td></tr><tr><td class="num">9</td><td class="map-name">Pursuit - The Crazy Rampage!</td><td class="num">4.1/5</td><td class="num">83</td><td class="num">—</td></tr><tr><td class="num">10</td><td class="map-name">Goal Hunt Christmas #21 It&#x27;s a map</td><td class="num">4.1/5</td><td class="num">57</td><td class="num">—</td></tr></tbody></table></div></section>
+<section class="card"><div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3-1-3 0-6 1-8Z"/></svg><span>Most Popular (by 5-Star vote count)</span></h2></div><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Map</th><th class="num">5★ Votes</th><th class="num">5★ Avg</th></tr></thead><tbody><tr><td class="num">1</td><td class="map-name">Pursuit - Very Small Arena</td><td class="num">897</td><td class="num">3.5/5</td></tr><tr><td class="num">2</td><td class="map-name">Pursuit - Red Box 2</td><td class="num">882</td><td class="num">3.7/5</td></tr><tr><td class="num">3</td><td class="map-name">Pursuit - Airport v2</td><td class="num">876</td><td class="num">3.7/5</td></tr><tr><td class="num">4</td><td class="map-name">Pursuit - Tom &amp; Jerry</td><td class="num">830</td><td class="num">3.6/5</td></tr><tr><td class="num">5</td><td class="map-name">Pursuit - I Really Don&#x27;t Know!</td><td class="num">797</td><td class="num">3.4/5</td></tr><tr><td class="num">6</td><td class="map-name">Pursuit - Goats Will Fly!</td><td class="num">788</td><td class="num">3.6/5</td></tr><tr><td class="num">7</td><td class="map-name">Pursuit - Sayonara Chloe</td><td class="num">760</td><td class="num">3.5/5</td></tr><tr><td class="num">8</td><td class="map-name">Pursuit - On The Move!</td><td class="num">752</td><td class="num">3.9/5</td></tr><tr><td class="num">9</td><td class="map-name">Pursuit - Bugslide Heaven</td><td class="num">737</td><td class="num">3.4/5</td></tr><tr><td class="num">10</td><td class="map-name">Pursuit - Block Fort Canyon</td><td class="num">735</td><td class="num">3.8/5</td></tr></tbody></table></div></section>
+<section class="card"><div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg><span>Community Favourites (by YES/NO, min. 20 votes)</span></h2></div><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Map</th><th class="num">YN Rating</th><th class="num">YN Votes</th></tr></thead><tbody><tr><td class="num">1</td><td class="map-name">Pursuit - Dynamo</td><td class="num">4.0/5</td><td class="num">107</td></tr><tr><td class="num">2</td><td class="map-name">Goal Hunt - Rolling Out</td><td class="num">3.9/5</td><td class="num">170</td></tr><tr><td class="num">3</td><td class="map-name">Pursuit - Gedney Shore</td><td class="num">3.9/5</td><td class="num">98</td></tr><tr><td class="num">4</td><td class="map-name">Pursuit - Scadroy Town</td><td class="num">3.8/5</td><td class="num">1284</td></tr><tr><td class="num">5</td><td class="map-name">Pursuit - BlockFort</td><td class="num">3.7/5</td><td class="num">63</td></tr><tr><td class="num">6</td><td class="map-name">Pursuit - Tower Escape 1·5!</td><td class="num">3.5/5</td><td class="num">796</td></tr><tr><td class="num">7</td><td class="map-name">Pursuit - Turn Around</td><td class="num">3.5/5</td><td class="num">682</td></tr><tr><td class="num">8</td><td class="map-name">Goal Hunt - Pancake Muffins</td><td class="num">3.5/5</td><td class="num">136</td></tr><tr><td class="num">9</td><td class="map-name">Pursuit - Goats Will Fly!</td><td class="num">3.4/5</td><td class="num">1066</td></tr><tr><td class="num">10</td><td class="map-name">Pursuit - Basketball</td><td class="num">3.4/5</td><td class="num">504</td></tr></tbody></table></div></section>
+<section class="card"><div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>How Maps Are Being Rated Right Now</span></h2></div><p class="note">We don't have raw play logs, so 'commonly played' is inferred from vote activity: maps whose vote counts grow fastest between snapshots are the ones people are actively choosing and rating.</p><p class="note"><strong>biggest vote growth since baseline snapshot (proxy for &#x27;actively played/rated&#x27;) (baseline: 2026-12-19 10:24 UTC)</strong></p><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Map</th><th class="num">5★ Total</th><th class="num">YN Votes</th><th class="num">Recent vote growth</th></tr></thead><tbody><tr><td class="num">1</td><td class="map-name">GHC3! #18 Claus Canyon</td><td class="num">5</td><td class="num">0</td><td class="num">+5</td></tr><tr><td class="num">2</td><td class="map-name">PC-18 Forest of Fame</td><td class="num">4</td><td class="num">0</td><td class="num">+4</td></tr><tr><td class="num">3</td><td class="map-name">GHC3! #12 2-Floored Chaos</td><td class="num">7</td><td class="num">0</td><td class="num">+3</td></tr><tr><td class="num">4</td><td class="map-name">Goal Hunt - Stadium A08!</td><td class="num">52</td><td class="num">0</td><td class="num">+2</td></tr><tr><td class="num">5</td><td class="map-name">GHC3! #7 Frozen Plains</td><td class="num">9</td><td class="num">0</td><td class="num">+2</td></tr><tr><td class="num">6</td><td class="map-name">B i g  R o o m  b y  z i y x</td><td class="num">571</td><td class="num">32</td><td class="num">+1</td></tr><tr><td class="num">7</td><td class="map-name">Pursuit - Passage</td><td class="num">596</td><td class="num">0</td><td class="num">+1</td></tr><tr><td class="num">8</td><td class="map-name">Pursuit - Cliff Hopper</td><td class="num">407</td><td class="num">0</td><td class="num">+1</td></tr><tr><td class="num">9</td><td class="map-name">Pursuit - Power Slider</td><td class="num">524</td><td class="num">0</td><td class="num">+1</td></tr><tr><td class="num">10</td><td class="map-name">Pursuit - Toyland</td><td class="num">48</td><td class="num">0</td><td class="num">+1</td></tr></tbody></table></div></section>
+<div class="section-grid">
+<section class="card">
+<div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18Z"/></svg><span>Maps by Environment</span></h2></div>
+<div class="bar-list">
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Stadium</span><span class="bar-value">152<span class="bar-share">42%</span></span></div><div class="bar-track" role="img" aria-label="Stadium: 152 of 361 (42%)"><div class="bar-fill" style="--pct:100.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Canyon</span><span class="bar-value">79<span class="bar-share">22%</span></span></div><div class="bar-track" role="img" aria-label="Canyon: 79 of 361 (22%)"><div class="bar-fill" style="--pct:52.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Lagoon</span><span class="bar-value">64<span class="bar-share">18%</span></span></div><div class="bar-track" role="img" aria-label="Lagoon: 64 of 361 (18%)"><div class="bar-fill" style="--pct:42.1%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Valley</span><span class="bar-value">51<span class="bar-share">14%</span></span></div><div class="bar-track" role="img" aria-label="Valley: 51 of 361 (14%)"><div class="bar-fill" style="--pct:33.6%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Unknown</span><span class="bar-value">15<span class="bar-share">4.2%</span></span></div><div class="bar-track" role="img" aria-label="Unknown: 15 of 361 (4.2%)"><div class="bar-fill" style="--pct:9.9%"></div></div></div>
+</div>
+</section>
+<section class="card">
+<div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Maps by Mode (MapType)</span></h2></div>
+<div class="bar-list">
+<div class="bar-row"><div class="bar-head"><span class="bar-label">PursuitArena</span><span class="bar-value">236<span class="bar-share">65%</span></span></div><div class="bar-track" role="img" aria-label="PursuitArena: 236 of 361 (65%)"><div class="bar-fill" style="--pct:100.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">GoalHuntArena</span><span class="bar-value">109<span class="bar-share">30%</span></span></div><div class="bar-track" role="img" aria-label="GoalHuntArena: 109 of 361 (30%)"><div class="bar-fill" style="--pct:46.2%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Unknown</span><span class="bar-value">10<span class="bar-share">2.8%</span></span></div><div class="bar-track" role="img" aria-label="Unknown: 10 of 361 (2.8%)"><div class="bar-fill" style="--pct:4.2%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Race</span><span class="bar-value">3<span class="bar-share">0.8%</span></span></div><div class="bar-track" role="img" aria-label="Race: 3 of 361 (0.8%)"><div class="bar-fill" style="--pct:1.3%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">HuntersArena</span><span class="bar-value">3<span class="bar-share">0.8%</span></span></div><div class="bar-track" role="img" aria-label="HuntersArena: 3 of 361 (0.8%)"><div class="bar-fill" style="--pct:1.3%"></div></div></div>
+</div>
+</section>
+<section class="card">
+<div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Top Authors (by map count, top 12)</span></h2></div>
+<div class="bar-list">
+<div class="bar-row"><div class="bar-head"><span class="bar-label">dogestar_tm</span><span class="bar-value">74<span class="bar-share">25%</span></span></div><div class="bar-track" role="img" aria-label="dogestar_tm: 74 of 292 (25%)"><div class="bar-fill" style="--pct:100.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">Unknown</span><span class="bar-value">37<span class="bar-share">13%</span></span></div><div class="bar-track" role="img" aria-label="Unknown: 37 of 292 (13%)"><div class="bar-fill" style="--pct:50.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">sparkster</span><span class="bar-value">32<span class="bar-share">11%</span></span></div><div class="bar-track" role="img" aria-label="sparkster: 32 of 292 (11%)"><div class="bar-fill" style="--pct:43.2%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">owen8900</span><span class="bar-value">32<span class="bar-share">11%</span></span></div><div class="bar-track" role="img" aria-label="owen8900: 32 of 292 (11%)"><div class="bar-fill" style="--pct:43.2%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">lukin27</span><span class="bar-value">26<span class="bar-share">8.9%</span></span></div><div class="bar-track" role="img" aria-label="lukin27: 26 of 292 (8.9%)"><div class="bar-fill" style="--pct:35.1%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">cime62</span><span class="bar-value">20<span class="bar-share">6.8%</span></span></div><div class="bar-track" role="img" aria-label="cime62: 20 of 292 (6.8%)"><div class="bar-fill" style="--pct:27.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">domino54</span><span class="bar-value">15<span class="bar-share">5.1%</span></span></div><div class="bar-track" role="img" aria-label="domino54: 15 of 292 (5.1%)"><div class="bar-fill" style="--pct:20.3%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">aurovee</span><span class="bar-value">14<span class="bar-share">4.8%</span></span></div><div class="bar-track" role="img" aria-label="aurovee: 14 of 292 (4.8%)"><div class="bar-fill" style="--pct:18.9%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">tomek_k.</span><span class="bar-value">13<span class="bar-share">4.5%</span></span></div><div class="bar-track" role="img" aria-label="tomek_k.: 13 of 292 (4.5%)"><div class="bar-fill" style="--pct:17.6%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">kk113</span><span class="bar-value">11<span class="bar-share">3.8%</span></span></div><div class="bar-track" role="img" aria-label="kk113: 11 of 292 (3.8%)"><div class="bar-fill" style="--pct:14.9%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">--rudi--</span><span class="bar-value">9<span class="bar-share">3.1%</span></span></div><div class="bar-track" role="img" aria-label="--rudi--: 9 of 292 (3.1%)"><div class="bar-fill" style="--pct:12.2%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">krongtekk</span><span class="bar-value">9<span class="bar-share">3.1%</span></span></div><div class="bar-track" role="img" aria-label="krongtekk: 9 of 292 (3.1%)"><div class="bar-fill" style="--pct:12.2%"></div></div></div>
+</div>
+</section>
+<section class="card">
+<div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9Z"/></svg><span>5-Star Rating Distribution</span></h2></div>
+<div class="bar-list">
+<div class="bar-row"><div class="bar-head"><span class="bar-label">0.0</span><span class="bar-value">0<span class="bar-share">0.0%</span></span></div><div class="bar-track" role="img" aria-label="0.0: 0 of 317 (0.0%)"><div class="bar-fill" style="--pct:0.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">0.5</span><span class="bar-value">0<span class="bar-share">0.0%</span></span></div><div class="bar-track" role="img" aria-label="0.5: 0 of 317 (0.0%)"><div class="bar-fill" style="--pct:0.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">1.0</span><span class="bar-value">0<span class="bar-share">0.0%</span></span></div><div class="bar-track" role="img" aria-label="1.0: 0 of 317 (0.0%)"><div class="bar-fill" style="--pct:0.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">1.5</span><span class="bar-value">1<span class="bar-share">0.3%</span></span></div><div class="bar-track" role="img" aria-label="1.5: 1 of 317 (0.3%)"><div class="bar-fill" style="--pct:0.7%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">2.0</span><span class="bar-value">2<span class="bar-share">0.6%</span></span></div><div class="bar-track" role="img" aria-label="2.0: 2 of 317 (0.6%)"><div class="bar-fill" style="--pct:1.3%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">2.5</span><span class="bar-value">5<span class="bar-share">1.6%</span></span></div><div class="bar-track" role="img" aria-label="2.5: 5 of 317 (1.6%)"><div class="bar-fill" style="--pct:3.3%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">3.0</span><span class="bar-value">22<span class="bar-share">6.9%</span></span></div><div class="bar-track" role="img" aria-label="3.0: 22 of 317 (6.9%)"><div class="bar-fill" style="--pct:14.6%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">3.5</span><span class="bar-value">151<span class="bar-share">48%</span></span></div><div class="bar-track" role="img" aria-label="3.5: 151 of 317 (48%)"><div class="bar-fill" style="--pct:100.0%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">4.0</span><span class="bar-value">121<span class="bar-share">38%</span></span></div><div class="bar-track" role="img" aria-label="4.0: 121 of 317 (38%)"><div class="bar-fill" style="--pct:80.1%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">4.5</span><span class="bar-value">12<span class="bar-share">3.8%</span></span></div><div class="bar-track" role="img" aria-label="4.5: 12 of 317 (3.8%)"><div class="bar-fill" style="--pct:7.9%"></div></div></div>
+<div class="bar-row"><div class="bar-head"><span class="bar-label">5.0</span><span class="bar-value">3<span class="bar-share">0.9%</span></span></div><div class="bar-track" role="img" aria-label="5.0: 3 of 317 (0.9%)"><div class="bar-fill" style="--pct:2.0%"></div></div></div>
+</div>
+</section>
+</div>
+<section class="card"><div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>How Ratings Changed Over Time</span></h2></div><p class="note">Comparing first snapshot (2026-10-02 10:48 UTC) with latest (2026-12-26 11:22 UTC).</p><p class="note"><strong>▲ Most improved</strong></p><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Map</th><th>5★ before→after</th><th>YN before→after</th><th class="num">Votes (5★ / YN)</th></tr></thead><tbody><tr><td class="num">1</td><td class="map-name">Pursuit - The Mall &#x27;&#x27;&#x27;&#x27;</td><td>4.3/5→4.8/5</td><td>—→—</td><td class="num">12 / 0</td></tr><tr><td class="num">2</td><td class="map-name">GHC2! #16 Who needs space anyway 4!!!</td><td>2.7/5→3.1/5</td><td>—→—</td><td class="num">16 / 0</td></tr><tr><td class="num">3</td><td class="map-name">Pursuit - Half Grid</td><td>3.4/5→3.8/5</td><td>—→—</td><td class="num">14 / 0</td></tr><tr><td class="num">4</td><td class="map-name">Goal Hunt Christmas #19 Ice Cold Water</td><td>3.6/5→3.9/5</td><td>—→—</td><td class="num">23 / 0</td></tr><tr><td class="num">5</td><td class="map-name">Pursuit - snail race</td><td>3.8/5→4.1/5</td><td>—→—</td><td class="num">17 / 0</td></tr><tr><td class="num">6</td><td class="map-name">GHC2! #23 Shiver Bay</td><td>3.5/5→3.7/5</td><td>—→—</td><td class="num">14 / 0</td></tr><tr><td class="num">7</td><td class="map-name">PURSUIT - Salon</td><td>3.5/5→3.7/5</td><td>—→—</td><td class="num">20 / 0</td></tr><tr><td class="num">8</td><td class="map-name">SPEEDMAPPING</td><td>4.0/5→4.2/5</td><td>—→—</td><td class="num">11 / 0</td></tr><tr><td class="num">9</td><td class="map-name">Z e n i t h  b y  K i K i 1 1 3</td><td>3.6/5→3.8/5</td><td>—→—</td><td class="num">30 / 0</td></tr><tr><td class="num">10</td><td class="map-name">Goal Hunt Christmas #20 &quot;Another dirt map?&quot; &quot;yes al&quot;</td><td>4.1/5→4.2/5</td><td>—→—</td><td class="num">26 / 0</td></tr></tbody></table></div><p class="note"><strong>▼ Most declined</strong></p><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Map</th><th>5★ before→after</th><th>YN before→after</th><th class="num">Votes (5★ / YN)</th></tr></thead><tbody><tr><td class="num">1</td><td class="map-name">PursuitFUN - B15 Part II</td><td>4.2/5→3.4/5</td><td>—→—</td><td class="num">11 / 0</td></tr><tr><td class="num">2</td><td class="map-name">GHC2! #20 Magnet Chaos</td><td>4.2/5→3.5/5</td><td>—→—</td><td class="num">13 / 0</td></tr><tr><td class="num">3</td><td class="map-name">Pursuit - BLOCKY WORLD #1</td><td>3.6/5→3.3/5</td><td>—→—</td><td class="num">12 / 0</td></tr><tr><td class="num">4</td><td class="map-name">Goal Hunt - map name</td><td>3.8/5→3.5/5</td><td>—→—</td><td class="num">10 / 0</td></tr><tr><td class="num">5</td><td class="map-name">GHC2! #22 Snowy Castle</td><td>4.2/5→4.0/5</td><td>—→—</td><td class="num">17 / 0</td></tr><tr><td class="num">6</td><td class="map-name">Pursuit - 6^3</td><td>3.6/5→3.4/5</td><td>—→—</td><td class="num">12 / 0</td></tr><tr><td class="num">7</td><td class="map-name">Goal Hunt - BLOCKY WORLD #1</td><td>4.0/5→3.8/5</td><td>—→—</td><td class="num">19 / 0</td></tr><tr><td class="num">8</td><td class="map-name">Pursuit - Interstate Valley 2  -  City Chase</td><td>3.9/5→3.7/5</td><td>—→—</td><td class="num">22 / 0</td></tr><tr><td class="num">9</td><td class="map-name">GHC2! #8 Negative Degrees</td><td>3.9/5→3.7/5</td><td>—→—</td><td class="num">19 / 0</td></tr><tr><td class="num">10</td><td class="map-name">GHC2! #24 Christmas Square</td><td>3.9/5→3.7/5</td><td>—→—</td><td class="num">13 / 0</td></tr></tbody></table></div><p class="note">Only systems rated above 0 in both snapshots with at least 10 votes of that kind are compared.</p></section>
+<section class="card"><div class="section-head"><h2><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg><span>New Since Last Report</span></h2></div><p class="note">No new maps since the previous periodic report.</p></section>
+<footer class="footer">Generated from the live Pursuit Channels New sheet · Pursuit Maps Pipeline</footer>
+</main></body></html>

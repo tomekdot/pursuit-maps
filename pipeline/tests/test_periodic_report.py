@@ -55,12 +55,15 @@ class TextHelpersTest(unittest.TestCase):
         value = pr.md_cell("x" * 10 + " | tail", max_len=10)
         self.assertEqual(value, "x" * 10)
 
-    def test_ascii_bar_trims_label_before_formatting(self):
-        line = pr.ascii_bar(5, 10, label="A" * 40)
-        self.assertEqual(line.index("█"), 25)  # 24-char label + one space
-        self.assertNotIn("A" * 25, line)
-        short = pr.ascii_bar(5, 10, label="short")
-        self.assertEqual(short.index("█"), 25)
+    def test_distribution_markdown_uses_clean_table_not_block_bars(self):
+        lines = pr.md_distribution("🌍 Maps by Environment", "Environment",
+                                   [("Stadium", 5), ("Canyon", 3)])
+        text = "\n".join(lines)
+        self.assertIn("| Environment | Maps | Share |", text)
+        self.assertIn("| Stadium | 5 | 63% |", text)
+        self.assertIn("| Canyon | 3 | 38% |", text)
+        self.assertNotIn("█", text)
+        self.assertNotIn("░", text)
 
 
 class SheetFetchTest(unittest.TestCase):
@@ -219,16 +222,23 @@ class BuildReportTest(unittest.TestCase):
                 fetch_sheet_maps=lambda: maps,
             ):
                 report, _ = pr.build_report("monthly", do_snapshot=False)
+                page = (t / "latest.html").read_text(encoding="utf-8")
 
         self.assertIn("~monthly", report)
         self.assertNotIn("~weekly", report)
         self.assertIn("baseline: 2026-11-10T09:00:00Z", report)
         self.assertIn("| 1 | Pursuit & 'Pipe \\| Map' | 50 | 0 | +10 |", report)
-        self.assertIn("a|b", report)  # plain-text ASCII chart label is not a table cell
+        self.assertIn("a\\|b", report)  # pipe escaped in the distribution table
+        self.assertNotIn("█", report)
+        self.assertNotIn("░", report)
         self.assertIn("| Votes (5★ / YN) |", report)
         # Race prefix stripped and counted consistently
         self.assertIn("Race", report)
         self.assertNotIn("TrackMania\\Race", report)
+        self.assertIn("<!doctype html>", page)
+        self.assertIn("Save as PDF", page)
+        self.assertIn('class="bar-fill"', page)
+        self.assertIn("Pursuit &amp; &#x27;Pipe | Map&#x27;", page)
 
 
 if __name__ == "__main__":
