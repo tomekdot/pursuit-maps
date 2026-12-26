@@ -5,9 +5,8 @@ permissions:
 
 on:
   schedule:
-    # Weekly ~ every 4 moon phases (new/first-quarter/full/last-quarter ≈ 7 days).
-    # Sunday 06:00 UTC.
-    - cron: '0 6 * * 0'
+    # Daily check; the script only generates on the UTC date of each full moon.
+    - cron: '0 6 * * *'
   workflow_dispatch:
 
 jobs:
@@ -23,7 +22,7 @@ jobs:
 
       - name: Generate periodic report
         run: |
-          python3 pipeline/periodic_report.py --cadence weekly --force --pdf
+          python3 pipeline/periodic_report.py --cadence full-moon --auto --pdf
         timeout-minutes: 10
 
       - name: Commit reports
@@ -36,6 +35,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add reports/ data/vote_history.json data/last_periodic_run.json data/last_periodic_report.json 2>/dev/null
-          git diff --cached --quiet || git commit -m "chore: periodic report $(date -u +%Y-%m-%d)"
+          if [ -f data/full_moon_history.json ]; then git add data/full_moon_history.json; fi
+          git diff --cached --quiet || git commit -m "chore(pursuit-maps): periodic report $(date -u +%Y-%m-%d)"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/tomekdot/pursuit-maps.git"
           git push origin HEAD:master

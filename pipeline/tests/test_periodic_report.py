@@ -148,6 +148,148 @@ class SnapshotHistoryTest(unittest.TestCase):
             self.assertEqual(len(stored), 2)
             self.assertEqual(stored[-1]["maps"][0]["uid"], "B")
 
+    def test_full_moon_history_is_not_truncated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            fm_history = tmp_path / "full_moon_history.json"
+            maps = [{"uid": "A", "name": "Old", "stars_avg": 3.0,
+                     "stars_total": 10, "yn_rating": 0.0, "yn_votes": 0}]
+            with mock.patch.object(pr, "FULL_MOON_HISTORY_PATH", fm_history), \
+                    mock.patch.object(pr, "DATA_DIR", tmp_path), \
+                    mock.patch.object(pr, "now_utc",
+                                      lambda: datetime(2026, 12, 24, tzinfo=timezone.utc)):
+                self.assertEqual(pr.append_full_moon_snapshot(maps), 1)
+                self.assertEqual(pr.append_full_moon_snapshot(maps), 1)  # identical skipped
+                maps[0]["stars_total"] = 11
+                self.assertEqual(pr.append_full_moon_snapshot(maps), 2)
+            stored = json.loads(fm_history.read_text(encoding="utf-8"))["snapshots"]
+            self.assertEqual(len(stored), 2)
+
+
+class FullMoonTest(unittest.TestCase):
+    def test_full_moon_is_the_astronomical_utc_date(self):
+        dec24 = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
+        dec26 = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
+        self.assertEqual(pr.full_moon_datetime(2026, 12, 24).date().isoformat(),
+                         "2026-12-24")
+        self.assertTrue(pr.is_full_moon_day(dec24))
+        self.assertFalse(pr.is_full_moon_day(dec26))
+
+    def test_full_moon_auto_runs_only_on_full_moon_day(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run_path = Path(tmp) / "last_run.json"
+            with mock.patch.object(pr, "LAST_RUN_PATH", run_path), \
+                    mock.patch.object(pr, "now_utc",
+                                      lambda: datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)):
+                self.assertTrue(pr.is_due("full-moon"))
+                run_path.write_text(json.dumps({
+                    "date": "2026-12-24", "cadence": "weekly"}), encoding="utf-8")
+                self.assertTrue(pr.is_due("full-moon"))
+                run_path.write_text(json.dumps({
+                    "date": "2026-12-24", "cadence": "full-moon",
+                    "full_moon_date": "2026-12-24"}), encoding="utf-8")
+                self.assertFalse(pr.is_due("full-moon"))
+            # A delayed CI run 1-2 days after the full moon still publishes once.
+            run_path.write_text(json.dumps({
+                "date": "2026-12-24", "cadence": "full-moon",
+                "full_moon_date": "2026-12-24"}), encoding="utf-8")
+            with mock.patch.object(pr, "LAST_RUN_PATH", run_path), \
+                    mock.patch.object(pr, "now_utc",
+                                      lambda: datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)):
+                self.assertFalse(pr.is_due("full-moon"))
+                run_path.write_text(json.dumps({
+                    "date": "2026-11-24", "cadence": "full-moon",
+                    "full_moon_date": "2026-11-24"}), encoding="utf-8")
+                self.assertTrue(pr.is_due("full-moon"))
+            with mock.patch.object(pr, "LAST_RUN_PATH", run_path), \
+                    mock.patch.object(pr, "now_utc",
+                                      lambda: datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)):
+                self.assertFalse(pr.is_due("full-moon"))
+
+
+class LeastPlayedTest(unittest.TestCase):
+    def test_least_played_orders_by_votes_and_surfaces_hidden_gems(self):
+        maps = [
+            {"uid": "a", "name": "Popular", "stars_avg": 4.0, "stars_total": 50,
+             "yn_rating": 0.0, "yn_votes": 0},
+            {"uid": "b", "name": "Zero Low", "stars_avg": 3.0, "stars_total": 0,
+             "yn_rating": 0.0, "yn_votes": 0},
+            {"uid": "c", "name": "Zero High", "stars_avg": 4.5, "stars_total": 0,
+             "yn_rating": 0.0, "yn_votes": 0},
+            {"uid": "d", "name": "Few", "stars_avg": 3.5, "stars_total": 2,
+             "yn_rating": 0.0, "yn_votes": 1},
+        ]
+        self.assertEqual([m["name"] for m in pr.least_played(maps, n=3)],
+                         ["Zero High", "Zero Low", "Few"])
+
+    def test_vote_status_and_change_columns(self):
+        self.assertEqual(pr.map_vote_status({"stars_total": 0, "yn_votes": 0}),
+                         "No votes yet")
+        self.assertEqual(pr.map_vote_status({"stars_avg": 1.0, "stars_total": 1}),
+                         "Too few votes")
+        self.assertEqual(pr.map_vote_status({"stars_avg": 2.2, "stars_total": 8,
+                                             "yn_votes": 0}),
+                         "Needs improvement")
+        self.assertEqual(pr.map_vote_status({"stars_avg": 4.2, "stars_total": 8,
+                                             "yn_votes": 0}),
+                         "Good, needs plays")
+        self.assertEqual(pr.map_vote_status({"stars_avg": 4.2, "stars_total": 50,
+                                             "yn_votes": 0}),
+                         "Well received")
+        # Y/N votes and rating changes must not leak into 5-Star movement.
+        self.assertEqual(pr.map_vote_status({"stars_avg": 0.0, "stars_total": 0,
+                                             "yn_rating": 4.8, "yn_votes": 30}),
+                         "No votes yet")
+        prev = {"uid": "a", "stars_avg": 3.0, "stars_total": 10,
+                "yn_rating": 2.0, "yn_votes": 10}
+        cur = {"uid": "a", "stars_avg": 3.5, "stars_total": 13,
+               "yn_rating": 2.0, "yn_votes": 40}
+        new_votes, delta, trend = pr.vote_change(cur, prev)
+        self.assertEqual(new_votes, 3)
+        self.assertAlmostEqual(delta, 0.5)
+        self.assertEqual(trend, "up")
+        self.assertEqual(pr.change_columns(cur, {"a": prev}), ("+3", "▲ +0.50"))
+        self.assertEqual(pr.change_columns(cur, {}), ("—", "—"))
+        # A Y/N-only change does not produce a 5-Star trend.
+        yn_only = {"uid": "a", "stars_avg": 3.0, "stars_total": 10,
+                   "yn_rating": 4.5, "yn_votes": 40}
+        self.assertEqual(pr.vote_change(yn_only, prev), (0, 0.0, "flat"))
+
+    def test_attention_lists_reasons_with_notes_and_uploaded(self):
+        now = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
+        prev = {
+            "low": {"uid": "low", "stars_avg": 2.5, "stars_total": 10},
+            "drop": {"uid": "drop", "stars_avg": 4.0, "stars_total": 10},
+            "old": {"uid": "old", "stars_avg": 4.0, "stars_total": 0},
+            "gem": {"uid": "gem", "stars_avg": 4.2, "stars_total": 10},
+        }
+        maps = [
+            {"uid": "low", "name": "Low", "stars_avg": 2.4, "stars_total": 10,
+             "uploaded": "2026-01-01 10:00:00", "notes": "fix CP"},
+            {"uid": "drop", "name": "Drop", "stars_avg": 3.6, "stars_total": 12,
+             "uploaded": "2026-01-01 10:00:00", "notes": ""},
+            {"uid": "old", "name": "Old", "stars_avg": 4.0, "stars_total": 0,
+             "uploaded": "2015-01-01 10:00:00", "notes": ""},
+            {"uid": "fresh", "name": "Fresh", "stars_avg": 0.0, "stars_total": 0,
+             "uploaded": "2026-12-20 10:00:00", "notes": ""},
+            {"uid": "gem", "name": "Gem", "stars_avg": 4.2, "stars_total": 10,
+             "uploaded": "2026-06-01 10:00:00", "notes": ""},
+            {"uid": "one", "name": "One vote", "stars_avg": 1.0, "stars_total": 1,
+             "uploaded": "2015-01-01 10:00:00", "notes": ""},
+        ]
+        rows, total, authors = pr.map_attention(maps, prev, now)
+        by_name = {row[1]: row for row in rows}
+        self.assertEqual(total, 6)
+        self.assertTrue(authors)
+        self.assertEqual(authors[0][0], "Unknown")
+        self.assertIn("Low rating", by_name["Low"][9])
+        self.assertEqual(by_name["Low"][10], "fix CP")
+        self.assertIn("Rating falling", by_name["Drop"][9])
+        self.assertIn("Old and ignored", by_name["Old"][9])
+        self.assertIn("Fresh - collecting votes", by_name["Fresh"][9])
+        self.assertIn("Hidden gem", by_name["Gem"][9])
+        self.assertNotIn("Low rating", by_name["One vote"][9])
+
 
 class TrendTest(unittest.TestCase):
     def test_zero_baseline_and_low_vote_samples_are_ignored(self):
@@ -168,14 +310,11 @@ class TrendTest(unittest.TestCase):
             {"uid": "f", "name": "F", "stars_avg": 3.0, "stars_total": 100, "yn_rating": 3.0, "yn_votes": 2},
         ]}
         improved, declined = pr.trend_movers([first, last], min_votes=10)
-        self.assertEqual([e["name"] for e in improved], ["E", "A"])
+        self.assertEqual([e["name"] for e in improved], ["A"])
         self.assertEqual([e["name"] for e in declined], ["D"])
-        a = improved[1]
+        a = improved[0]
         self.assertAlmostEqual(a["delta"], 0.5)
-        self.assertEqual((a["stars_total"], a["yn_votes"]), (100, 0))
-        e = improved[0]
-        self.assertAlmostEqual(e["delta"], 1.0)
-        self.assertEqual((e["stars_total"], e["yn_votes"]), (100, 15))
+        self.assertEqual((a["stars_total"], a["new_votes"]), (100, 0))
 
     def test_map_types_merge_case_variant_prefix(self):
         maps = [
@@ -227,11 +366,12 @@ class BuildReportTest(unittest.TestCase):
         self.assertIn("~monthly", report)
         self.assertNotIn("~weekly", report)
         self.assertIn("baseline: 2026-11-10T09:00:00Z", report)
-        self.assertIn("| 1 | Pursuit & 'Pipe \\| Map' | 50 | 0 | +10 |", report)
+        self.assertIn("| 1 | Pursuit & 'Pipe \\| Map' | 50 | 3.5/5 | +10 |", report)
+        self.assertIn("| 1 | old | 3.0/5→3.2/5 | +0.20 | 45 (+5) |", report)
         self.assertIn("a\\|b", report)  # pipe escaped in the distribution table
         self.assertNotIn("█", report)
         self.assertNotIn("░", report)
-        self.assertIn("| Votes (5★ / YN) |", report)
+        self.assertIn("| 5★ Votes (new) |", report)
         # Race prefix stripped and counted consistently
         self.assertIn("Race", report)
         self.assertNotIn("TrackMania\\Race", report)
@@ -239,6 +379,58 @@ class BuildReportTest(unittest.TestCase):
         self.assertIn("Save as PDF", page)
         self.assertIn('class="bar-fill"', page)
         self.assertIn("Pursuit &amp; &#x27;Pipe | Map&#x27;", page)
+
+    def test_new_maps_survive_same_day_rerun_and_show_vote_change(self):
+        fixed = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+        maps = [
+            {"uid": "u1", "name": "Old Map", "author": "a", "env": "Stadium",
+             "maptype": "TrackMania\\Race", "uploaded": "2026-10-01 10:00:00",
+             "notes": "", "yn_rating": 0.0, "yn_votes": 0,
+             "stars_avg": 3.5, "stars_total": 13},
+            {"uid": "u2", "name": "New Map", "author": "b", "env": "Canyon",
+             "maptype": "TrackMania\\Race", "uploaded": "2026-12-10 10:00:00",
+             "notes": "", "yn_rating": 0.0, "yn_votes": 0,
+             "stars_avg": 4.0, "stars_total": 3},
+        ]
+        history = {"snapshots": [
+            {"timestamp": "2026-11-20T09:00:00Z", "maps": [
+                {"uid": "u1", "name": "Old Map", "yn_rating": 0.0, "yn_votes": 0,
+                 "stars_avg": 3.0, "stars_total": 10}]},
+            {"timestamp": "2026-12-10T09:00:00Z", "maps": [
+                {"uid": "u1", "name": "Old Map", "yn_rating": 0.0, "yn_votes": 0,
+                 "stars_avg": 3.1, "stars_total": 11}]},
+        ]}
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "history.json").write_text(json.dumps(history), encoding="utf-8")
+            (t / "last_report.json").write_text(json.dumps({
+                "date": "2026-11-10", "uids": ["u1"]}), encoding="utf-8")
+            with mock.patch.multiple(
+                pr,
+                DATA_DIR=t,
+                HISTORY_PATH=t / "history.json",
+                REPORTS_DIR=t / "reports",
+                LATEST_PATH=t / "latest.md",
+                LAST_RUN_PATH=t / "last_run.json",
+                LAST_REPORT_PATH=t / "last_report.json",
+                CURATED=t / "feedback.json",
+                now_utc=lambda: fixed,
+                fetch_sheet_maps=lambda: maps,
+            ):
+                first, _ = pr.build_report("monthly", do_snapshot=False)
+                second, _ = pr.build_report("monthly", do_snapshot=False)
+                state = json.loads((t / "last_report.json").read_text(encoding="utf-8"))
+                page = (t / "latest.html").read_text(encoding="utf-8")
+        for report in (first, second):
+            self.assertIn("**1** map(s) added since the last periodic report", report)
+            self.assertIn("New Map", report)
+            self.assertIn("| +3 | ▲ +0.50 |", report)
+            self.assertIn("| +3 | new |", report)
+            self.assertIn("Rarely Played Maps (fewest votes)", report)
+        self.assertEqual(state["date"], "2026-12-18")
+        self.assertEqual(state["baseline_date"], "2026-11-10")
+        self.assertIn("Rarely Played Maps (fewest votes)", page)
+        self.assertIn("New 5★", page)
 
 
 if __name__ == "__main__":

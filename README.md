@@ -109,12 +109,14 @@ python3 pipeline/pipeline.py --action repair-notes --apply  # Clear stray vote c
 
 ```bash
 python3 pipeline/periodic_report.py --cadence weekly  # Generate weekly digest (MD + HTML)
+python3 pipeline/periodic_report.py --cadence full-moon --auto  # Generate once per full moon (~72 h CI window)
+python3 pipeline/periodic_report.py --cadence full-moon --force --no-snapshot --pdf  # Local full-moon preview
 python3 pipeline/periodic_report.py --auto            # Generate only if due (used in CI)
 python3 pipeline/periodic_report.py --cadence weekly --pdf  # Also export PDF via headless browser
 python3 pipeline/periodic_report.py --cadence monthly --pdf # Monthly report + PDF
 ```
 
-Open `reports/latest_periodic.html` for the styled dashboard-style report with charts, or use its **Save as PDF** button. CI generates the PDF automatically when a Chromium/Chrome/Edge browser is available.
+Open `reports/latest_periodic.html` for the styled dashboard-style report with charts, or use its **Save as PDF** button. The report starts with **Maps That Need Attention** (5-Star only: low rating, falling rating, few votes, hidden gems, with author summary, uploaded date, and Notes/Feedback), followed by rankings, rarely played maps, rating trends, and new maps. The periodic GitHub Actions workflow checks daily and generates on the full moon date (or up to ~2 days later if CI is delayed), writes `data/full_moon_history.json` for untruncated full-moon snapshots, and exports the PDF automatically. A failed PDF export now returns a non-zero exit status and removes the stale PDF.
 
 ## Sheet Schema & Data Integrity
 

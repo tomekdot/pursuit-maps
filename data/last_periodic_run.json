@@ -1,6 +1,7 @@
 {
-  "ts": 1798300747.532883,
+  "ts": 1798304341.57946,
   "date": "2026-12-26",
-  "cadence": "weekly",
-  "phase": "Full Moon"
+  "cadence": "full-moon",
+  "phase": "Full Moon",
+  "full_moon_date": "2026-12-24"
 }

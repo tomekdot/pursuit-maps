@@ -10,6 +10,8 @@ map pool that the daily vote_report does not:
 
   * How ratings changed over time (needs >= 2 vote_history snapshots)
   * Which maps are best / most popular / most improved / most declined
+  * Which maps are rarely played (fewest votes) and deserve more plays
+  * Whether new maps were well received or need improvement
   * Which maps are being actively rated right now ("commonly played"
     proxy = fastest-growing vote counts, since raw play logs are unavailable)
   * Distribution by environment, author and map type (with ASCII charts)
@@ -28,6 +30,7 @@ Usage:
     python3 periodic_report.py                 # generate now (weekly cadence)
     python3 periodic_report.py --cadence weekly
     python3 periodic_report.py --cadence monthly
+    python3 periodic_report.py --cadence full-moon
     python3 periodic_report.py --auto          # only generate if due
     python3 periodic_report.py --no-snapshot   # don't append to vote_history
 """
@@ -35,6 +38,7 @@ Usage:
 import argparse
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -52,6 +56,7 @@ BASE_DIR = Path(__file__).parent.parent.resolve()
 DATA_DIR = BASE_DIR / "data"
 CURATED = DATA_DIR / "feedback_full.json"
 HISTORY_PATH = DATA_DIR / "vote_history.json"
+FULL_MOON_HISTORY_PATH = DATA_DIR / "full_moon_history.json"
 REPORTS_DIR = BASE_DIR / "reports" / "periodic"
 LATEST_PATH = BASE_DIR / "reports" / "latest_periodic.md"
 LAST_RUN_PATH = DATA_DIR / "last_periodic_run.json"
@@ -66,8 +71,9 @@ SHEET_API = (f"https://docs.google.com/spreadsheets/d/{SHEET_ID}"
 WEEK_SECONDS = 7 * 24 * 3600
 MONTH_SECONDS = 28 * 24 * 3600
 MIN_VOTES = 20  # ignore low-sample noise in "best map" rankings
+NEW_MIN_VOTES = 5  # votes needed before judging a new map's reception
 
-# Known new moon (UTC) for phase computation.
+# Reference epoch for lunar phase computations.
 NEWMOON_REF = datetime(2000, 1, 6, 18, 14, 0, tzinfo=timezone.utc)
 SYNODIC = 29.53058867  # days
 
@@ -75,6 +81,92 @@ SYNODIC = 29.53058867  # days
 # ── Helpers ──────────────────────────────────────────────────────────────────
 def now_utc():
     return datetime.now(timezone.utc)
+
+
+def _julian_day_to_utc(jde):
+    """Convert a Julian Day (TT) to a UTC datetime (deltaT ~= 70 s)."""
+    seconds = (jde - 2440587.5) * 86400.0 - 70.0
+    return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=seconds)
+
+
+def _full_moon_k(dt):
+    """Meeus cycle number of the full moon nearest to dt."""
+    raw_k = (dt - NEWMOON_REF).total_seconds() / 86400.0 / SYNODIC
+    return round(raw_k - 0.5) + 0.5
+
+
+def _full_moon_for_k(k):
+    """UTC instant of the Meeus full moon for cycle k."""
+    T = k / 1236.85
+    jde = (2451550.09765 + 29.530588853 * k + 0.0001337 * T**2
+           - 0.000000150 * T**3 + 0.00000000073 * T**4)
+    M = math.radians(2.5534 + 29.10535670 * k - 0.0000014 * T**2
+                     - 0.00000011 * T**3)
+    Mp = math.radians(201.5643 + 385.81693528 * k + 0.0107582 * T**2
+                      + 0.00001238 * T**3 - 0.000000058 * T**4)
+    F = math.radians(160.7108 + 390.67050284 * k - 0.0016118 * T**2
+                     - 0.00000227 * T**3 + 0.000000011 * T**4)
+    Om = math.radians(124.7746 - 1.56375580 * k + 0.0020672 * T**2
+                      + 0.00000215 * T**3)
+    E = 1.0 - 0.002516 * T - 0.0000074 * T**2
+    corr = (
+        -0.40614 * math.sin(Mp)
+        + 0.17302 * E * math.sin(M)
+        + 0.01614 * math.sin(2 * Mp)
+        + 0.01043 * math.sin(2 * F)
+        + 0.00734 * E * math.sin(Mp - M)
+        - 0.00515 * E * math.sin(Mp + M)
+        + 0.00209 * E**2 * math.sin(2 * M)
+        - 0.00111 * math.sin(Mp - 2 * F)
+        - 0.00057 * math.sin(Mp + 2 * F)
+        + 0.00056 * E * math.sin(2 * Mp + M)
+        - 0.00042 * math.sin(3 * Mp)
+        + 0.00042 * E * math.sin(M + 2 * F)
+        + 0.00038 * E * math.sin(M - 2 * F)
+        - 0.00024 * E * math.sin(2 * Mp - M)
+        - 0.00017 * math.sin(Om)
+        - 0.00007 * math.sin(Mp + 2 * M)
+        + 0.00004 * math.sin(2 * Mp - 2 * F)
+        + 0.00004 * math.sin(3 * M)
+        + 0.00003 * math.sin(Mp + M - 2 * F)
+        + 0.00003 * math.sin(2 * Mp + 2 * F)
+        - 0.00003 * math.sin(Mp + M + 2 * F)
+        + 0.00003 * math.sin(Mp - M + 2 * F)
+        - 0.00002 * math.sin(Mp - M - 2 * F)
+        - 0.00002 * math.sin(3 * Mp + M)
+        + 0.00002 * math.sin(4 * Mp)
+    )
+    return _julian_day_to_utc(jde + corr)
+
+
+def full_moon_datetime(year, month, day=15):
+    """UTC instant of the full moon nearest to the given UTC date.
+
+    Uses the Meeus mean full-moon phase plus the main periodic corrections,
+    so the full moon lands on the right UTC date (e.g. 2026-12-24).
+    """
+    approx = datetime(year, month, day, tzinfo=timezone.utc)
+    return _full_moon_for_k(_full_moon_k(approx))
+
+
+def last_full_moon(dt=None):
+    """UTC instant of the most recent full moon at or before dt."""
+    dt = (dt or now_utc()).astimezone(timezone.utc)
+    k = _full_moon_k(dt)
+    fm = _full_moon_for_k(k)
+    if fm > dt:
+        fm = _full_moon_for_k(k - 1)
+    return fm
+
+
+def is_full_moon_day(dt=None):
+    """True when dt's UTC date contains the astronomical full moon instant."""
+    dt = (dt or now_utc()).astimezone(timezone.utc)
+    dates = set()
+    for delta in (-1, 0, 1):
+        day = dt + timedelta(days=delta)
+        dates.add(full_moon_datetime(day.year, day.month, day.day).date())
+    return dt.date() in dates
 
 
 def moon_phase_name(dt):
@@ -85,7 +177,6 @@ def moon_phase_name(dt):
     best = min(candidates, key=lambda c: min(abs(frac - c[0]),
                                               abs(frac - (c[0] + 1))))
     return best[1]
-
 
 def clean_text(value):
     """Decode HTML entities (Google Sheets escapes quotes) and strip whitespace."""
@@ -341,6 +432,34 @@ def append_snapshot(maps):
     return len(snaps)
 
 
+def append_full_moon_snapshot(maps):
+    """Append a full-moon snapshot to an untruncated history file."""
+    history = {"snapshots": []}
+    if FULL_MOON_HISTORY_PATH.exists():
+        try:
+            with open(FULL_MOON_HISTORY_PATH, encoding="utf-8") as f:
+                history = json.load(f)
+        except Exception:
+            history = {"snapshots": []}
+    snaps = history.get("snapshots", [])
+    slim = [{
+        "uid": m["uid"], "name": m["name"],
+        "yn_rating": m.get("yn_rating", 0) or 0,
+        "yn_votes": int(m.get("yn_votes", 0) or 0),
+        "stars_avg": m.get("stars_avg", 0) or 0,
+        "stars_total": int(m.get("stars_total", 0) or 0),
+    } for m in maps]
+    if snaps and snaps[-1].get("maps") == slim:
+        return len(snaps)
+    snaps.append({"timestamp": now_utc().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "maps": slim})
+    history["snapshots"] = snaps
+    DATA_DIR.mkdir(exist_ok=True)
+    with open(FULL_MOON_HISTORY_PATH, "w", encoding="utf-8") as f:
+        json.dump(history, f, ensure_ascii=False, indent=2)
+    return len(snaps)
+
+
 def share_pct(value, total):
     if not total:
         return "0%"
@@ -355,12 +474,31 @@ def fmt_r(v):
 
 
 def is_due(cadence):
+    now = now_utc()
+    if cadence == "full-moon":
+        fm = last_full_moon(now)
+        # Allow a ~72 h window so a delayed CI run (1-2 days late) still publishes.
+        if now - fm > timedelta(hours=72):
+            return False
+        full_moon_date = fm.strftime("%Y-%m-%d")
+        if LAST_RUN_PATH.exists():
+            try:
+                with open(LAST_RUN_PATH, encoding="utf-8") as f:
+                    last = json.load(f)
+                last_fm = last.get("full_moon_date")
+                if (last.get("cadence") == "full-moon"
+                        and (last_fm == full_moon_date
+                             or (not last_fm and last.get("date") == full_moon_date))):
+                    return False
+            except Exception:
+                pass
+        return True
     if not LAST_RUN_PATH.exists():
         return True
     try:
         with open(LAST_RUN_PATH, encoding="utf-8") as f:
             last = json.load(f)["ts"]
-        elapsed = (now_utc().timestamp() - last)
+        elapsed = (now.timestamp() - last)
     except Exception:
         return True
     limit = WEEK_SECONDS if cadence == "weekly" else MONTH_SECONDS
@@ -387,30 +525,218 @@ def top_by_yn(maps, n=10):
     return ranked[:n]
 
 
-def most_active(maps, prev_snap, n=10):
-    """Maps with the biggest increase in total votes vs previous snapshot.
+def star_votes(m):
+    return int(m.get("stars_total", 0) or 0)
 
-    This is the best available proxy for 'commonly played right now' —
-    we have no raw play logs, but a map people are actively choosing will
-    keep gaining votes between snapshots.
+
+def total_votes(m):
+    """5-Star vote count (Y/N is never mixed into activity statistics)."""
+    return star_votes(m)
+
+
+def map_vote_status(m):
+    """Classify how a map was received from its 5-Star rating votes only."""
+    votes = star_votes(m)
+    avg = float(m.get("stars_avg", 0) or 0)
+    if votes == 0 or avg <= 0:
+        return "No votes yet"
+    if votes < NEW_MIN_VOTES:
+        return "Too few votes"
+    if avg < 3.0:
+        return "Needs improvement"
+    if avg >= 3.5:
+        return "Well received" if votes >= MIN_VOTES else "Good, needs plays"
+    return "Mixed"
+
+
+def least_played(maps, n=10):
+    """Maps with the fewest total votes (proxy for rarely played/clicked).
+
+    Ties prefer the better-rated map, then name, so hidden gems surface.
     """
+    ranked = sorted(maps, key=lambda m: (
+        total_votes(m),
+        -(m.get("stars_avg", 0) or 0),
+        (m.get("name") or "").casefold(),
+    ))
+    return ranked[:n]
+
+
+def vote_change(m, prev_m):
+    """5-Star vote growth and 5-Star rating direction vs a baseline row.
+
+    Returns ``(new_star_votes, star_delta, trend)``.  ``prev_m=None`` means
+    the map is new.  Trend is ``up``, ``down``, ``flat``, ``new_rating``
+    or ``no_rating``.
+    """
+    cur_votes = star_votes(m)
+    cur_avg = float(m.get("stars_avg", 0) or 0)
+    if prev_m is None:
+        return cur_votes, 0.0, "new"
+    prev_votes = int(prev_m.get("stars_total", 0) or 0)
+    prev_avg = float(prev_m.get("stars_avg", 0) or 0)
+    new_votes = cur_votes - prev_votes
+    if cur_avg > 0 and prev_avg > 0:
+        delta = cur_avg - prev_avg
+        if delta >= 0.05:
+            trend = "up"
+        elif delta <= -0.05:
+            trend = "down"
+        else:
+            trend = "flat"
+    elif cur_avg > 0:
+        delta = 0.0
+        trend = "new_rating"
+    else:
+        delta = 0.0
+        trend = "no_rating"
+    return new_votes, delta, trend
+
+
+def change_columns(m, prev_by_uid):
+    """Format (New 5★, 5★ Trend) cells using 5-Star votes only."""
+    if not prev_by_uid:
+        return "—", "—"
+    prev_m = prev_by_uid.get(m["uid"])
+    if prev_m is None:
+        return f"+{star_votes(m)}", "new"
+    new_votes, delta, trend = vote_change(m, prev_m)
+    if trend == "up":
+        label = f"▲ {delta:+.2f}"
+    elif trend == "down":
+        label = f"▼ {delta:+.2f}"
+    elif trend == "flat":
+        label = f"→ {delta:+.2f}"
+    elif trend == "new_rating":
+        label = "new rating"
+    else:
+        label = "—"
+    return f"{new_votes:+d}", label
+
+
+def uploaded_date(m):
+    text = (m.get("uploaded") or "").strip()
+    return text[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", text) else ""
+
+
+def map_attention(maps, prev_by_uid, now=None, limit=8):
+    """Maps that need attention, classified with 5-Star data only.
+
+    Reasons: low rating, falling rating, old and ignored / fresh / low votes,
+    and hidden gems. Returns ``(rows, total_count)``.
+    """
+    now = (now or now_utc()).astimezone(timezone.utc)
+    reason_order = ["Low rating", "Rating falling", "Old and ignored",
+                    "Fresh - collecting votes", "Low votes", "Hidden gem"]
+    entries = []
+    for m in maps:
+        votes = star_votes(m)
+        avg = float(m.get("stars_avg", 0) or 0)
+        prev_m = prev_by_uid.get(m["uid"]) if prev_by_uid else None
+        if not prev_by_uid or prev_m is None:
+            new_votes, delta, trend = votes, 0.0, "new"
+        else:
+            new_votes, delta, trend = vote_change(m, prev_m)
+        uploaded = uploaded_date(m)
+        age_days = None
+        if uploaded:
+            try:
+                up_dt = datetime.strptime(uploaded, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                age_days = (now.date() - up_dt.date()).days
+            except ValueError:
+                age_days = None
+        reasons = []
+        if votes >= NEW_MIN_VOTES and avg > 0 and avg < 3.0:
+            reasons.append("Low rating")
+        if (prev_m is not None and votes >= NEW_MIN_VOTES
+                and trend == "down" and delta <= -0.20):
+            reasons.append("Rating falling")
+        if votes < NEW_MIN_VOTES:
+            if age_days is not None and age_days <= 30:
+                reasons.append("Fresh - collecting votes")
+            elif prev_m is not None and new_votes <= 0:
+                reasons.append("Old and ignored")
+            else:
+                reasons.append("Low votes")
+        if (NEW_MIN_VOTES <= votes < MIN_VOTES and avg >= 3.8
+                and "Low rating" not in reasons and "Rating falling" not in reasons):
+            reasons.append("Hidden gem")
+        if not reasons:
+            continue
+        priority = min(reason_order.index(r) for r in reasons)
+        if not prev_by_uid:
+            new_cell, delta_cell = "—", "—"
+        elif prev_m is None:
+            new_cell, delta_cell = f"+{votes}", "new"
+        elif trend in ("up", "down", "flat"):
+            new_cell, delta_cell = f"{new_votes:+d}", f"{delta:+.2f}"
+        elif trend == "new_rating":
+            new_cell, delta_cell = f"{new_votes:+d}", "new rating"
+        else:
+            new_cell, delta_cell = f"{new_votes:+d}", "—"
+        entries.append({
+            "priority": priority,
+            "votes": votes,
+            "avg": avg,
+            "name": m.get("name") or "",
+            "author": m.get("author", "") or "Unknown",
+            "row": [
+                m["name"], m.get("author", "") or "—", m.get("env", "") or "—",
+                str(votes), new_cell, fmt_r(avg), delta_cell, uploaded or "—",
+                "; ".join(reasons), m.get("notes", "") or "",
+            ],
+        })
+    entries.sort(key=lambda e: (
+        e["priority"],
+        e["votes"] if e["priority"] < 4 else -e["avg"],
+        e["name"].casefold(),
+    ))
+    total = len(entries)
+    picked = []
+    per_group = {}
+    for entry in entries:
+        group = entry["priority"]
+        per_group[group] = per_group.get(group, 0) + 1
+        if per_group[group] <= limit:
+            picked.append(entry)
+    rows = [[str(i), *e["row"]] for i, e in enumerate(picked, 1)]
+    author_stats = {}
+    for entry in entries:
+        stat = author_stats.setdefault(entry["author"], {
+            "count": 0, "sum": 0.0, "rated": 0})
+        stat["count"] += 1
+        if entry["avg"] > 0:
+            stat["sum"] += entry["avg"]
+            stat["rated"] += 1
+    authors = []
+    for name, stat in author_stats.items():
+        avg_text = (fmt_r(stat["sum"] / stat["rated"])
+                    if stat["rated"] else "—")
+        authors.append((name, stat["count"], avg_text))
+    authors.sort(key=lambda item: (-item[1],
+                                   -(float(item[2].split("/")[0])
+                                     if item[2] != "—" else 0),
+                                   item[0].casefold()))
+    return rows, total, [[n, str(c), a] for n, c, a in authors]
+
+
+def most_active(maps, prev_snap, n=10):
+    """Maps with the biggest 5-Star vote growth vs the baseline snapshot."""
     if not prev_snap:
-        # fallback: newest maps with the most votes already accumulated
-        recent = [m for m in maps if (m.get("stars_total", 0) or 0) >= MIN_VOTES]
-        recent.sort(key=lambda x: -(x.get("stars_total", 0) or 0))
-        return [(m, 0) for m in recent[:n]], "newest maps with most votes (no history yet)"
+        recent = [m for m in maps if star_votes(m) >= MIN_VOTES]
+        recent.sort(key=lambda x: -star_votes(x))
+        return [(m, 0) for m in recent[:n]], "maps with most 5★ votes (no history yet)"
     prev = {m["uid"]: m for m in prev_snap}
     movers = []
     for m in maps:
         p = prev.get(m["uid"])
         if not p:
             continue
-        d = (int(m.get("stars_total", 0) or 0) - int(p.get("stars_total", 0) or 0))
-        d += (int(m.get("yn_votes", 0) or 0) - int(p.get("yn_votes", 0) or 0))
+        d = star_votes(m) - int(p.get("stars_total", 0) or 0)
         if d > 0:
             movers.append((m, d))
     movers.sort(key=lambda x: -x[1])
-    note = "biggest vote growth since baseline snapshot (proxy for 'actively played/rated')"
+    note = "biggest 5★ vote growth since baseline snapshot (proxy for 'actively played/rated')"
     return [(m, d) for m, d in movers[:n]], note
 
 
@@ -444,11 +770,10 @@ def map_type_counts(maps):
 
 
 def trend_movers(snapshots, min_votes=10):
-    """Biggest rating changes between first and last snapshot.
+    """Biggest 5-Star average changes between first and last snapshot.
 
-    Deltas are only counted for a rating system when both snapshots have a
-    rating above zero and the latest snapshot has at least ``min_votes`` votes
-    for that system, so first-time ratings and 1-3 vote swings do not dominate.
+    Only maps with a 5-Star rating in both snapshots and at least
+    ``min_votes`` 5-Star votes in the latest snapshot are compared.
     """
     if len(snapshots) < 2:
         return [], []
@@ -461,22 +786,17 @@ def trend_movers(snapshots, min_votes=10):
             continue
         st_f = float(fm.get("stars_avg", 0) or 0)
         st_l = float(lm.get("stars_avg", 0) or 0)
-        yn_f = float(fm.get("yn_rating", 0) or 0)
-        yn_l = float(lm.get("yn_rating", 0) or 0)
-        stars_total = int(lm.get("stars_total", 0) or 0)
-        yn_votes = int(lm.get("yn_votes", 0) or 0)
-        delta = 0.0
-        if st_f > 0 and st_l > 0 and stars_total >= min_votes:
-            delta += st_l - st_f
-        if yn_f > 0 and yn_l > 0 and yn_votes >= min_votes:
-            delta += (yn_l - yn_f) * 0.5
-        if abs(delta) < 0.1:
+        stars_f = int(fm.get("stars_total", 0) or 0)
+        stars_l = int(lm.get("stars_total", 0) or 0)
+        if st_f <= 0 or st_l <= 0 or stars_l < min_votes:
+            continue
+        delta = st_l - st_f
+        if abs(delta) < 0.05:
             continue
         entry = {
             "name": lm["name"], "delta": delta,
             "prev_st": st_f, "curr_st": st_l,
-            "prev_yn": yn_f, "curr_yn": yn_l,
-            "stars_total": stars_total, "yn_votes": yn_votes,
+            "stars_total": stars_l, "new_votes": stars_l - stars_f,
         }
         (improved if delta > 0 else declined).append((entry, delta))
     improved.sort(key=lambda x: -x[1])
@@ -499,6 +819,7 @@ ICON_PATHS = {
     "star": '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9Z"/>',
     "trending": '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
     "sparkles": '<path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/>',
+    "gem": '<path d="M6 3h12l3 6-9 12L3 9Z"/><path d="M3 9h18"/><path d="m9 3-3 6 6 12 6-12-3-6"/>',
     "printer": '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
 }
 
@@ -545,6 +866,8 @@ def build_model(cadence, do_snapshot=True):
     snaps = load_history()
     if do_snapshot:
         append_snapshot(maps)
+        if cadence == "full-moon":
+            append_full_moon_snapshot(maps)
         # include the snapshot just written in this run's analysis
         snaps = load_history()
     ns = len(snaps)
@@ -556,8 +879,12 @@ def build_model(cadence, do_snapshot=True):
     rated_yn = [m for m in maps if (m.get("yn_rating", 0) or 0) > 0]
     avg_yn = (sum(m["yn_rating"] for m in rated_yn) / len(rated_yn)) if rated_yn else 0
 
-    cadence_word = "Weekly" if cadence == "weekly" else "Monthly"
-    cadence_desc = "~weekly" if cadence == "weekly" else "~monthly"
+    if cadence == "full-moon":
+        cadence_word, cadence_desc = "Full Moon", "every full moon"
+    elif cadence == "monthly":
+        cadence_word, cadence_desc = "Monthly", "~monthly"
+    else:
+        cadence_word, cadence_desc = "Weekly", "~weekly"
     date_str = dt.strftime("%Y-%m-%d")
     generated = dt.strftime("%Y-%m-%d %H:%M UTC")
 
@@ -594,20 +921,37 @@ def build_model(cadence, do_snapshot=True):
         [str(i), m["name"], fmt_r(m.get("yn_rating")), str(int(m.get("yn_votes", 0) or 0))]
         for i, m in enumerate(top_by_yn(maps), 1)
     ]
-
-    # How maps are being rated right now
-    target_days = 7 if cadence == "weekly" else 28
+    # Baseline snapshot for recent vote/rating movement.
+    target_days = 30 if cadence == "full-moon" else (7 if cadence == "weekly" else 28)
     baseline = find_baseline_snapshot(snaps, dt - timedelta(days=target_days))
     if baseline is not None and len(snaps) == 1:
         baseline = None  # only the current snapshot is on file
     prev_snap = baseline["maps"] if baseline else None
+    prev_by_uid = {m["uid"]: m for m in prev_snap} if prev_snap else {}
+    model["change_baseline"] = baseline.get("timestamp", "?") if baseline else None
+
+    attention_rows, attention_total, attention_authors = map_attention(
+        maps, prev_by_uid, dt)
+    model["attention"] = attention_rows
+    model["attention_total"] = attention_total
+    model["attention_authors"] = attention_authors[:10]
+
+    model["least_played"] = [
+        [str(i), m["name"], m.get("author", "") or "—", m.get("env", "") or "—",
+         uploaded_date(m) or "—", str(star_votes(m)),
+         *change_columns(m, prev_by_uid),
+         fmt_r(m.get("stars_avg")), map_vote_status(m), m.get("notes", "") or ""]
+        for i, m in enumerate(least_played(maps), 1)
+    ]
+
+    # How maps are being rated right now
     active, note = most_active(maps, prev_snap)
     if baseline:
         note = f"{note} (baseline: {baseline.get('timestamp', '?')})"
     model["active_note"] = note
     model["active"] = [
-        [str(i), m["name"], str(int(m.get("stars_total", 0) or 0)),
-         str(int(m.get("yn_votes", 0) or 0)), f"+{d}"]
+        [str(i), m["name"], str(star_votes(m)),
+         fmt_r(m.get("stars_avg")), f"+{d}"]
         for i, (m, d) in enumerate(active, 1)
     ]
 
@@ -621,24 +965,24 @@ def build_model(cadence, do_snapshot=True):
 
     # Time trend
     if len(snaps) >= 2:
-        improved, declined = trend_movers(snaps)
+        trend_base = baseline or snaps[0]
+        trend_latest = snaps[-1]
+        improved, declined = trend_movers([trend_base, trend_latest])
         model["trend"] = {
             "has": True,
-            "range": (f"Comparing first snapshot ({snaps[0].get('timestamp', '?')}) "
-                      f"with latest ({snaps[-1].get('timestamp', '?')})."),
+            "range": (f"Comparing baseline snapshot ({trend_base.get('timestamp', '?')}) "
+                      f"with latest ({trend_latest.get('timestamp', '?')})."),
             "improved": [
                 [str(i), e["name"], f"{fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])}",
-                 f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])}",
-                 f"{e['stars_total']} / {e['yn_votes']}"]
+                 f"{e['delta']:+.2f}", f"{e['stars_total']} ({e['new_votes']:+d})"]
                 for i, e in enumerate(improved[:10], 1)
             ],
             "declined": [
                 [str(i), e["name"], f"{fmt_r(e['prev_st'])}→{fmt_r(e['curr_st'])}",
-                 f"{fmt_r(e['prev_yn'])}→{fmt_r(e['curr_yn'])}",
-                 f"{e['stars_total']} / {e['yn_votes']}"]
+                 f"{e['delta']:+.2f}", f"{e['stars_total']} ({e['new_votes']:+d})"]
                 for i, e in enumerate(declined[:10], 1)
             ],
-            "note": "_Only systems rated above 0 in both snapshots with at least 10 votes of that kind are compared._",
+            "note": "_Only maps with a 5-Star rating in both snapshots and at least 10 5-Star votes are compared._",
         }
         if not improved and not declined:
             model["trend"]["empty"] = "_No significant rating changes between snapshots yet._"
@@ -651,7 +995,8 @@ def build_model(cadence, do_snapshot=True):
                       "automatically as history builds up (a few weeks of runs)."),
         }
 
-    # New maps since last periodic report
+    # New maps since last periodic report. Keep the baseline stable across
+    # same-day reruns so the list is not lost when the report runs twice.
     current_uids = {m["uid"] for m in maps}
     prev = {}
     if LAST_REPORT_PATH.exists():
@@ -660,23 +1005,43 @@ def build_model(cadence, do_snapshot=True):
                 prev = json.load(f)
         except Exception:
             prev = {}
-    prev_uids = set(prev.get("uids", []))
+    if prev.get("date") == date_str and prev.get("baseline_date") is not None:
+        baseline_date = prev.get("baseline_date")
+        prev_uids = set(prev.get("baseline_uids", []))
+    else:
+        baseline_date = prev.get("date")
+        prev_uids = set(prev.get("uids", []))
     new_uids = current_uids - prev_uids
     new_section = {"mode": "empty"}
     if prev_uids and new_uids:
+        status_order = {
+            "Needs improvement": 0, "No votes yet": 1, "Too few votes": 2,
+            "Mixed": 3, "Good, needs plays": 4, "Well received": 5,
+        }
+        fresh = [m for m in maps if m["uid"] in new_uids]
+        fresh.sort(key=lambda m: (status_order.get(map_vote_status(m), 9),
+                                  (m.get("name") or "").casefold()))
         rows = []
-        for i, uid in enumerate(sorted(new_uids), 1):
-            m = next((x for x in maps if x["uid"] == uid), None)
-            if not m:
-                continue
+        counts = {}
+        for i, m in enumerate(fresh, 1):
+            status = map_vote_status(m)
+            counts[status] = counts.get(status, 0) + 1
+            uploaded = (m.get("uploaded") or "")[:10]
             rows.append([
                 str(i), m["name"], m.get("author", "") or "—",
-                m.get("env", "") or "—", fmt_r(m.get("stars_avg")),
+                m.get("env", "") or "—", uploaded or "—",
+                str(star_votes(m)),
+                *change_columns(m, prev_by_uid),
+                fmt_r(m.get("stars_avg")), status,
             ])
+        summary = " · ".join(
+            f"{counts[k]} {k.lower()}"
+            for k in sorted(counts, key=lambda k: status_order.get(k, 9))
+        )
         new_section = {
             "mode": "rows",
             "intro": (f"**{len(new_uids)}** map(s) added since the last periodic report "
-                      f"({prev.get('date', '?')}):"),
+                      f"({baseline_date or '?'}): {summary}."),
             "rows": rows,
         }
     elif not prev_uids:
@@ -692,6 +1057,8 @@ def build_model(cadence, do_snapshot=True):
         }
     model["new_maps"] = new_section
     model["uids"] = sorted(current_uids)
+    model["baseline_date"] = baseline_date
+    model["baseline_uids"] = sorted(prev_uids)
     return model
 
 
@@ -707,6 +1074,35 @@ def render_markdown(m):
     L.append("")
     for label, value in m["kpis"]:
         L.append(f"- {label}: **{value}**")
+    L.append("")
+
+    L.append("## 🛠️ Maps That Need Attention")
+    L.append("")
+    L.append("_Only 5-Star ratings are used. Reasons: low rating (< 3.0 with ≥ 5 votes), "
+             "falling rating (Δ ≤ -0.20 with ≥ 5 votes), few votes (0–4), and hidden gems "
+             "(≥ 3.8 with 5–19 votes)._")
+    if m["attention_total"] > len(m["attention"]):
+        L.append(f"_Showing {len(m['attention'])} of {m['attention_total']} maps needing attention "
+                 "(up to 8 per reason)._" )
+    L.append("")
+    if m["attention"]:
+        L.append("| # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason | Notes / Feedback |")
+        L.append("|---|-----|--------|-----|----------|--------|--------|------|----------|--------|------------------|")
+        for row in m["attention"]:
+            rank, name, author, env, votes, new_v, avg, delta, uploaded, reason, notes = row
+            L.append(f"| {rank} | {md_cell(name, 36)} | {md_cell(author, 16)} | "
+                     f"{md_cell(env, 14)} | {votes} | {new_v} | {avg} | {delta} | {uploaded} | "
+                     f"{md_cell(reason, 36)} | {md_cell(notes, 36)} |")
+        if m.get("attention_authors"):
+            L.append("")
+            L.append("**Creators / Authors with maps needing attention**")
+            L.append("")
+            L.append("| # | Author | Maps needing attention | Avg 5★ in section |")
+            L.append("|---|--------|------------------------|-------------------|")
+            for i, (author, count, avg) in enumerate(m["attention_authors"], 1):
+                L.append(f"| {i} | {md_cell(author, 28)} | {count} | {avg} |")
+    else:
+        L.append("_No maps need attention right now._")
     L.append("")
 
     L.append("## 🏆 Best Maps (by 5-Star, min. " + str(MIN_VOTES) + " votes)")
@@ -725,30 +1121,37 @@ def render_markdown(m):
         L.append(f"| {rank} | {md_cell(name, 48)} | {votes} | {avg} |")
     L.append("")
 
-    L.append("## ✅ Community Favourites (by YES/NO, min. " + str(MIN_VOTES) + " votes)")
+    L.append("## 💎 Rarely Played Maps (fewest votes)")
     L.append("")
-    if m["favourites"]:
-        L.append("| # | Map | YN Rating | YN Votes |")
-        L.append("|---|-----|-----------|----------|")
-        for rank, name, rating, votes in m["favourites"]:
-            L.append(f"| {rank} | {md_cell(name, 48)} | {rating} | {votes} |")
-    else:
-        L.append("_No maps have enough YES/NO votes yet._")
+    L.append("_We don't have raw play logs, so vote counts are a proxy for how often "
+             "a map gets played and clicked. These maps need more plays and votes — "
+             "try them and rate them._")
+    L.append("")
+    if m.get("change_baseline"):
+        L.append(f"_Vote movement compared with baseline snapshot "
+                 f"({m['change_baseline']})._")
+        L.append("")
+    L.append("| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status | Notes |")
+    L.append("|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|-------|")
+    for rank, name, author, env, uploaded, votes, new_votes, trend, avg, status, notes in m["least_played"]:
+        L.append(f"| {rank} | {md_cell(name, 38)} | {md_cell(author, 16)} | "
+                 f"{md_cell(env, 14)} | {uploaded} | {votes} | {new_votes} | {trend} | {avg} | "
+                 f"{status} | {md_cell(notes, 30)} |")
     L.append("")
 
     L.append("## 🎮 How Maps Are Being Rated Right Now")
     L.append("")
     L.append("_We don't have raw play logs, so 'commonly played' is inferred from "
-             "vote activity: maps whose vote counts grow fastest between snapshots "
-             "are the ones people are actively choosing and rating._")
+             "5-Star vote activity: maps whose 5-Star vote counts grow fastest between "
+             "snapshots are the ones people are actively choosing and rating._")
     L.append("")
     L.append(f"**{m['active_note']}**")
     L.append("")
     if m["active"]:
-        L.append("| # | Map | 5★ Total | YN Votes | Recent vote growth |")
-        L.append("|---|-----|----------|----------|--------------------|")
-        for rank, name, total, yn, growth in m["active"]:
-            L.append(f"| {rank} | {md_cell(name, 44)} | {total} | {yn} | {growth} |")
+        L.append("| # | Map | 5★ Votes | 5★ Avg | New 5★ |")
+        L.append("|---|-----|----------|--------|--------|")
+        for rank, name, votes, avg, growth in m["active"]:
+            L.append(f"| {rank} | {md_cell(name, 44)} | {votes} | {avg} | {growth} |")
     else:
         L.append("_No vote growth detected yet between snapshots. This section "
                  "fills in once history accumulates._")
@@ -771,10 +1174,10 @@ def render_markdown(m):
                 continue
             L.append(heading)
             L.append("")
-            L.append("| # | Map | 5★ before→after | YN before→after | Votes (5★ / YN) |")
-            L.append("|---|-----|-----------------|-----------------|-----------------|")
-            for rank, name, st, yn, votes in rows:
-                L.append(f"| {rank} | {md_cell(name, 44)} | {st} | {yn} | {votes} |")
+            L.append("| # | Map | 5★ before→after | Δ 5★ | 5★ Votes (new) |")
+            L.append("|---|-----|-----------------|------|-----------------|")
+            for rank, name, st, delta, votes in rows:
+                L.append(f"| {rank} | {md_cell(name, 44)} | {st} | {delta} | {votes} |")
             L.append("")
         if tr.get("empty"):
             L.append(tr["empty"])
@@ -793,15 +1196,26 @@ def render_markdown(m):
     if nm["mode"] == "rows":
         L.append(nm["intro"])
         L.append("")
-        L.append("| # | Map | Author | Env | 5★ Avg |")
-        L.append("|---|-----|--------|-----|--------|")
-        for rank, name, author, env, avg in nm["rows"]:
-            L.append(f"| {rank} | {md_cell(name, 44)} | {md_cell(author, 24)} | "
-                     f"{md_cell(env, 24)} | {avg} |")
+        L.append("| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status |")
+        L.append("|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|")
+        for rank, name, author, env, uploaded, votes, new_votes, trend, avg, status in nm["rows"]:
+            L.append(f"| {rank} | {md_cell(name, 36)} | {md_cell(author, 16)} | "
+                     f"{md_cell(env, 14)} | {uploaded} | {votes} | {new_votes} | {trend} | {avg} | {status} |")
         L.append("")
     else:
         L.append(nm["text"])
         L.append("")
+
+    L.append("## ✅ Community Favourites (YES/NO, informational, min. " + str(MIN_VOTES) + " votes)")
+    L.append("")
+    if m["favourites"]:
+        L.append("| # | Map | YN Rating | YN Votes |")
+        L.append("|---|-----|-----------|----------|")
+        for rank, name, rating, votes in m["favourites"]:
+            L.append(f"| {rank} | {md_cell(name, 48)} | {rating} | {votes} |")
+    else:
+        L.append("_No maps have enough YES/NO votes yet._")
+    L.append("")
     return "\n".join(L)
 
 
@@ -996,7 +1410,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .kpi-value { font-size: 1.3rem; }
 }
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 10mm; }
   :root {
     --bg-canvas: #ffffff;
     --bg-surface: #ffffff;
@@ -1008,25 +1422,36 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     --accent-strong: #1d4ed8;
   }
   html { color-scheme: light; }
+  html, body { width: auto; overflow: visible; }
   body { background: #ffffff; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .page { max-width: none; padding: 0; gap: 12px; }
+  .page { max-width: none; width: 100%; padding: 0; gap: 10px; }
   .card {
     background: #ffffff;
     box-shadow: none;
     border: 1px solid #d5dde8;
-    border-radius: 12px;
-    padding: 16px;
-    break-inside: avoid;
+    border-radius: 0;
+    padding: 12px;
+    overflow: visible;
+    break-inside: auto;
+    page-break-inside: auto;
+    box-decoration-break: slice;
+    -webkit-box-decoration-break: slice;
   }
-  .hero { border: 0; padding: 0 0 10px; }
+  .hero { border: 1px solid #d5dde8; padding: 12px 14px; break-inside: avoid; page-break-inside: avoid; }
   .btn-primary { display: none !important; }
-  .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .kpi { min-height: 0; padding: 10px 12px; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; break-inside: avoid; page-break-inside: avoid; }
+  .kpi { min-height: 0; padding: 10px 12px; break-inside: avoid; page-break-inside: avoid; }
   .kpi-value { font-size: 1.15rem; }
   h1 { font-size: 1.55rem; }
-  .section-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  table { font-size: 8.5pt; }
-  th, td { padding: 5px 7px; }
+  .section-head { break-after: avoid; page-break-after: avoid; }
+  .section-grid { grid-template-columns: 1fr; gap: 10px; }
+  .table-wrap { overflow: visible; }
+  table { width: 100%; font-size: 8pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td { padding: 4px 6px; overflow-wrap: anywhere; word-break: break-word; }
+  .map-name { min-width: 0; }
+  .bar-row { break-inside: avoid; page-break-inside: avoid; }
   .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 """
@@ -1110,26 +1535,54 @@ def render_html(m):
         return (f'<section class="card"><div class="section-head">'
                 f'<h2>{svg_icon(icon_name)}<span>{esc(title)}</span></h2>{sub}</div>{body}</section>')
 
+    attention_intro = ('<p class="note">Only 5-Star ratings are used. Reasons: low rating '
+                       '(&lt; 3.0 with ≥ 5 votes), falling rating (Δ ≤ -0.20 with ≥ 5 votes), '
+                       'few votes (0–4), and hidden gems (≥ 3.8 with 5–19 votes).</p>')
+    if m["attention_total"] > len(m["attention"]):
+        attention_intro += (f'<p class="note">Showing {len(m["attention"])} of '
+                            f'{m["attention_total"]} maps needing attention (up to 8 per reason).</p>')
+    if m["attention"]:
+        attention_body = attention_intro + html_table(
+            ["#", "Map", "Author", "Env", "5★ Votes", "New 5★", "5★ Avg", "Δ 5★",
+             "Uploaded", "Reason", "Notes / Feedback"],
+            m["attention"], numeric=(0, 4, 5, 6, 7))
+        if m.get("attention_authors"):
+            attention_body += ('<p class="note"><strong>Creators / Authors with maps needing '
+                              'attention</strong></p>')
+            attention_body += html_table(
+                ["#", "Author", "Maps needing attention", "Avg 5★ in section"],
+                [[str(i), a, c, avg] for i, (a, c, avg) in enumerate(m["attention_authors"], 1)],
+                numeric=(0, 2, 3))
+    else:
+        attention_body = attention_intro + '<p class="note">No maps need attention right now.</p>'
+    parts.append(section("Maps That Need Attention", "sparkles", attention_body))
+
     parts.append(section(
         f"Best Maps (by 5-Star, min. {MIN_VOTES} votes)", "trophy",
         html_table(["#", "Map", "5★ Avg", "Votes", "YN"], m["best"], numeric=(0, 2, 3, 4))))
     parts.append(section(
         "Most Popular (by 5-Star vote count)", "flame",
         html_table(["#", "Map", "5★ Votes", "5★ Avg"], m["popular"], numeric=(0, 2, 3))))
-    if m["favourites"]:
-        fav_body = html_table(["#", "Map", "YN Rating", "YN Votes"], m["favourites"], numeric=(0, 2, 3))
-    else:
-        fav_body = '<p class="note">No maps have enough YES/NO votes yet.</p>'
+    least_intro = ('<p class="note">We don\'t have raw play logs, so vote counts are a proxy for '
+                   'how often a map gets played and clicked. These maps need more plays and votes '
+                   '— try them and rate them.</p>')
+    if m.get("change_baseline"):
+        least_intro += (f'<p class="note">Vote movement compared with baseline snapshot '
+                        f'({esc(m["change_baseline"])}).</p>')
     parts.append(section(
-        f"Community Favourites (by YES/NO, min. {MIN_VOTES} votes)", "check", fav_body))
+        "Rarely Played Maps (fewest votes)", "gem",
+        least_intro + html_table(
+            ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★", "5★ Trend",
+             "5★ Avg", "Status", "Notes"],
+            m["least_played"], numeric=(0, 5, 6, 8))))
 
     active_intro = ('<p class="note">We don\'t have raw play logs, so \'commonly played\' is '
-                    'inferred from vote activity: maps whose vote counts grow fastest between '
-                    'snapshots are the ones people are actively choosing and rating.</p>')
+                    'inferred from 5-Star vote activity: maps whose 5-Star vote counts grow fastest '
+                    'between snapshots are the ones people are actively choosing and rating.</p>')
     active_body = active_intro + f'<p class="note"><strong>{esc(m["active_note"])}</strong></p>'
     if m["active"]:
         active_body += html_table(
-            ["#", "Map", "5★ Total", "YN Votes", "Recent vote growth"],
+            ["#", "Map", "5★ Votes", "5★ Avg", "New 5★"],
             m["active"], numeric=(0, 2, 3, 4))
     else:
         active_body += ('<p class="note">No vote growth detected yet between snapshots. '
@@ -1153,8 +1606,8 @@ def render_html(m):
                 continue
             trend_body += f'<p class="note"><strong>{esc(heading)}</strong></p>'
             trend_body += html_table(
-                ["#", "Map", "5★ before→after", "YN before→after", "Votes (5★ / YN)"],
-                rows, numeric=(0, 4))
+                ["#", "Map", "5★ before→after", "Δ 5★", "5★ Votes (new)"],
+                rows, numeric=(0, 3, 4))
         trend_body += f'<p class="note">{esc(plain_md(tr.get("empty") or tr["note"]))}</p>'
     else:
         trend_body = (f'<p class="note">{esc(plain_md(tr["note"]))}</p>'
@@ -1164,11 +1617,21 @@ def render_html(m):
     nm = m["new_maps"]
     if nm["mode"] == "rows":
         new_body = f'<p class="note">{esc(plain_md(nm["intro"]))}</p>'
-        new_body += html_table(["#", "Map", "Author", "Env", "5★ Avg"],
-                               nm["rows"], numeric=(0, 4))
+        new_body += html_table(
+            ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★",
+             "5★ Trend", "5★ Avg", "Status"],
+            nm["rows"], numeric=(0, 5, 6, 8))
     else:
         new_body = f'<p class="note">{esc(plain_md(nm["text"]))}</p>'
     parts.append(section("New Since Last Report", "sparkles", new_body))
+
+    if m["favourites"]:
+        fav_body = html_table(["#", "Map", "YN Rating", "YN Votes"], m["favourites"], numeric=(0, 2, 3))
+    else:
+        fav_body = '<p class="note">No maps have enough YES/NO votes yet.</p>'
+    parts.append(section(
+        f"Community Favourites (YES/NO, informational, min. {MIN_VOTES} votes)",
+        "check", fav_body))
 
     parts.append('<footer class="footer">Generated from the live Pursuit Channels New sheet · '
                  'Pursuit Maps Pipeline</footer>')
@@ -1222,6 +1685,12 @@ def export_pdf(html_path, pdf_path):
             except Exception as exc:  # pragma: no cover - browser-specific
                 print(f"WARNING: PDF export failed: {exc}", file=sys.stderr)
                 continue
+            # Headless browsers can exit just before the PDF file is flushed.
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                if pdf_path.exists() and pdf_path.stat().st_size > 0:
+                    return True
+                time.sleep(0.25)
             if pdf_path.exists() and pdf_path.stat().st_size > 0:
                 return True
     finally:
@@ -1246,21 +1715,36 @@ def build_report(cadence, do_snapshot=True, do_pdf=False):
     dated_html.write_text(html_report, encoding="utf-8")
     latest_html.write_text(html_report, encoding="utf-8")
     if do_pdf:
+        latest_pdf = LATEST_PATH.with_suffix(".pdf")
+        for stale in (dated.with_suffix(".pdf"), latest_pdf):
+            if stale.exists():
+                stale.unlink()
         if export_pdf(dated_html, dated.with_suffix(".pdf")):
-            shutil.copyfile(dated.with_suffix(".pdf"), LATEST_PATH.with_suffix(".pdf"))
+            shutil.copyfile(dated.with_suffix(".pdf"), latest_pdf)
+        else:
+            print("WARNING: PDF export failed; stale PDF removed and no new PDF written.",
+                  file=sys.stderr)
 
+    run_now = now_utc()
     with open(LAST_RUN_PATH, "w", encoding="utf-8") as f:
-        json.dump({"ts": now_utc().timestamp(), "date": model["date"],
-                   "cadence": cadence, "phase": model["phase"]}, f, indent=2)
+        json.dump({"ts": run_now.timestamp(), "date": model["date"],
+                   "cadence": cadence, "phase": model["phase"],
+                   "full_moon_date": last_full_moon(run_now).strftime("%Y-%m-%d")},
+                  f, indent=2)
     with open(LAST_REPORT_PATH, "w", encoding="utf-8") as f:
-        json.dump({"date": model["date"], "uids": model["uids"]}, f, indent=2)
+        json.dump({
+            "date": model["date"],
+            "uids": model["uids"],
+            "baseline_date": model.get("baseline_date"),
+            "baseline_uids": model.get("baseline_uids") or [],
+        }, f, indent=2)
     return report, dated
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
     ap = argparse.ArgumentParser(description="Pursuit Maps periodic report")
-    ap.add_argument("--cadence", choices=["weekly", "monthly"], default="weekly")
+    ap.add_argument("--cadence", choices=["weekly", "monthly", "full-moon"], default="weekly")
     ap.add_argument("--auto", action="store_true",
                     help="Only generate if enough time passed since last run")
     ap.add_argument("--force", action="store_true", help="Ignore due-check")
@@ -1279,8 +1763,12 @@ def main():
     print(f"Report written: {path}")
     print(f"HTML written: {path.with_suffix('.html')}")
     pdf_path = path.with_suffix(".pdf")
-    if args.pdf and pdf_path.exists():
-        print(f"PDF written: {pdf_path}")
+    if args.pdf:
+        if pdf_path.exists():
+            print(f"PDF written: {pdf_path}")
+        else:
+            print("ERROR: PDF export failed; no PDF was written.", file=sys.stderr)
+            return 1
     print(f"Length: {len(report)} chars, {report.count(chr(10))+1} lines")
     return 0
 

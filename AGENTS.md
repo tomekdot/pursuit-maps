@@ -63,6 +63,7 @@ Writers must validate value shapes before writing. `Notes` is validated/repaired
   - `append_snapshot` skips appending only if every map is present and unchanged; a replaced map with the same count is still a change.
   - Outputs Markdown (`latest_periodic.md`, tables instead of block-character bars) plus a styled self-contained HTML dashboard (`latest_periodic.html`) and optional print-ready PDF (`--pdf` via local headless Chromium/Edge/Chrome; old PDF removed before export). Dated `.md`/`.html`/`.pdf` copies live under `reports/periodic/`.
   - Write files with context managers (`with open(...)`), not bare `open(...)`.
+  - **Full moon cadence:** the periodic workflow runs daily with `--cadence full-moon --auto`; it writes the report and snapshot within a ~72 h window after the astronomical full moon (covers 1–2 day CI delays), once per full-moon date, and appends full-moon snapshots to untruncated `data/full_moon_history.json`. The report has a top `Maps That Need Attention` section (5★ only: low rating, falling rating, few votes, hidden gems; with Uploaded and Notes), a rarely-played maps list, and new-map statuses. `Community Favourites (YES/NO)` stays as an informational section at the end. Trends compare against the baseline snapshot, not the first snapshot ever.
 - **Feedback parsing:** YES/NO and 5 STARS are separate rating systems on each map card. Most maps have only 5-Star votes; do not conflate them.
 - **GAS payloads:** for large batches prefer POST JSON to the Web App. `sync` adds new rows in A..G and fills existing blanks; `votes` updates only vote columns resolved from headers.
 
@@ -104,6 +105,6 @@ python3 pipeline/periodic_report.py --auto
 ## Git & Commits
 
 - Default branch: `master`.
-- Commit subjects follow lowercase conventional style: lowercase type, lowercase first word, no scope, e.g. `fix: repair half-shifted rows where column H already holds YN Rating`, `docs: rewrite README ...`.
+- Commit subjects follow lowercase conventional style with the exact scope `pursuit-maps` (same pattern as `flare-hunt` uses `(flare-hunt)`): `type(pursuit-maps): lowercase summary`. Types: `feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`, `style`, `perf`. Examples: `fix(pursuit-maps): repair half-shifted rows where column H already holds YN Rating`, `docs(pursuit-maps): rewrite README ...`. Do not rewrite older commits that lack the scope.
 - Commits are SSH-signed; do not rewrite published history unless explicitly asked.
 - Do not stage local tooling artifacts (`memory/`, `.memory/`, `pipeline/gas_url.txt`, caches, or temporary preview files).
