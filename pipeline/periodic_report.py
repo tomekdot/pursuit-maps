@@ -614,6 +614,26 @@ def change_columns(m, prev_by_uid):
     return f"{new_votes:+d}", label
 
 
+def data_warnings(maps, prev_by_uid=None):
+    """Rows whose stored 5-Star data looks inconsistent or dropped."""
+    warnings = []
+    prev_by_uid = prev_by_uid or {}
+    for m in maps:
+        issues = []
+        avg = float(m.get("stars_avg", 0) or 0)
+        votes = star_votes(m)
+        if avg > 0 and votes == 0:
+            issues.append(f"5★ rating {fmt_r(avg)} but 5★ vote count is 0")
+        prev_m = prev_by_uid.get(m["uid"])
+        if prev_m is not None:
+            dropped = votes - int(prev_m.get("stars_total", 0) or 0)
+            if dropped < 0:
+                issues.append(f"5★ votes dropped by {-dropped} vs baseline")
+        if issues:
+            warnings.append([m.get("name") or "", "; ".join(issues)])
+    return warnings
+
+
 def uploaded_date(m):
     text = (m.get("uploaded") or "").strip()
     return text[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", text) else ""
@@ -678,6 +698,7 @@ def map_attention(maps, prev_by_uid, now=None, limit=8):
             "priority": priority,
             "votes": votes,
             "avg": avg,
+            "reasons": reasons,
             "name": m.get("name") or "",
             "author": m.get("author", "") or "Unknown",
             "row": [
@@ -701,10 +722,15 @@ def map_attention(maps, prev_by_uid, now=None, limit=8):
             picked.append(entry)
     rows = [[str(i), *e["row"]] for i, e in enumerate(picked, 1)]
     author_stats = {}
+    low_reasons = ("Low rating", "Rating falling")
     for entry in entries:
         stat = author_stats.setdefault(entry["author"], {
-            "count": 0, "sum": 0.0, "rated": 0})
+            "count": 0, "low": 0, "other": 0, "sum": 0.0, "rated": 0})
         stat["count"] += 1
+        if any(r in low_reasons for r in entry["reasons"]):
+            stat["low"] += 1
+        else:
+            stat["other"] += 1
         if entry["avg"] > 0:
             stat["sum"] += entry["avg"]
             stat["rated"] += 1
@@ -712,12 +738,13 @@ def map_attention(maps, prev_by_uid, now=None, limit=8):
     for name, stat in author_stats.items():
         avg_text = (fmt_r(stat["sum"] / stat["rated"])
                     if stat["rated"] else "—")
-        authors.append((name, stat["count"], avg_text))
-    authors.sort(key=lambda item: (-item[1],
-                                   -(float(item[2].split("/")[0])
-                                     if item[2] != "—" else 0),
+        authors.append((name, stat["count"], stat["low"], stat["other"], avg_text))
+    authors.sort(key=lambda item: (-item[2], -item[3], -item[1],
+                                   -(float(item[4].split("/")[0])
+                                     if item[4] != "—" else 0),
                                    item[0].casefold()))
-    return rows, total, [[n, str(c), a] for n, c, a in authors]
+    return rows, total, [[n, str(c), str(low), str(other), a]
+                         for n, c, low, other, a in authors]
 
 
 def most_active(maps, prev_snap, n=10):
@@ -808,6 +835,7 @@ def trend_movers(snapshots, min_votes=10):
 
 ICON_PATHS = {
     "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    "alert": '<path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 17a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
     "chart": '<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/>',
     "trophy": '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 0 4h3"/><path d="M17 6h3a2 2 0 0 1 0 4h-3"/>',
     "flame": '<path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3-1-3 0-6 1-8Z"/>',
@@ -940,6 +968,7 @@ def build_model(cadence, do_snapshot=True):
         ("Maps needing attention", f"{attention_total}"),
         ("Vote-history snapshots", f"{ns}"),
     ]
+    model["data_warnings"] = data_warnings(maps, prev_by_uid)
 
     model["least_played"] = [
         [str(i), m["name"], m.get("author", "") or "—", m.get("env", "") or "—",
@@ -1081,6 +1110,16 @@ def render_markdown(m):
         L.append(f"- {label}: **{value}**")
     L.append("")
 
+    warnings = m.get("data_warnings") or []
+    if warnings:
+        L.append("## ⚠️ Data Warnings")
+        L.append("")
+        L.append("_Check the sheet cells for these maps; the report shows the stored values._")
+        L.append("")
+        for name, issue in warnings:
+            L.append(f"- **{md_cell(name, 120)}**: {issue}.")
+        L.append("")
+
     L.append("## 🛠️ Maps That Need Attention")
     L.append("")
     L.append("_Only 5-Star ratings are used. Reasons: low rating (< 3.0 with ≥ 5 votes), "
@@ -1091,31 +1130,39 @@ def render_markdown(m):
                  "(up to 8 per reason)._" )
     L.append("")
     if m["attention"]:
-        L.append("| # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason | Notes / Feedback |")
-        L.append("|---|-----|--------|-----|----------|--------|--------|------|----------|--------|------------------|")
+        show_notes = any((row[10] or "").strip() for row in m["attention"])
+        if show_notes:
+            L.append("| # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason | Notes / Feedback |")
+            L.append("|---|-----|--------|-----|----------|--------|--------|------|----------|--------|------------------|")
+        else:
+            L.append("| # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason |")
+            L.append("|---|-----|--------|-----|----------|--------|--------|------|----------|--------|")
         for row in m["attention"]:
             rank, name, author, env, votes, new_v, avg, delta, uploaded, reason, notes = row
-            L.append(f"| {rank} | {md_cell(name, 36)} | {md_cell(author, 16)} | "
-                     f"{md_cell(env, 14)} | {votes} | {new_v} | {avg} | {delta} | {uploaded} | "
-                     f"{md_cell(reason, 36)} | {md_cell(notes, 36)} |")
+            base = (f"| {rank} | {md_cell(name, 80)} | {md_cell(author, 24)} | "
+                    f"{md_cell(env, 14)} | {votes} | {new_v} | {avg} | {delta} | {uploaded} | "
+                    f"{md_cell(reason, 48)} |")
+            if show_notes:
+                base += f" {md_cell(notes, 80)} |"
+            L.append(base)
         if m.get("attention_authors"):
             L.append("")
             L.append("**Creators / Authors with maps needing attention**")
             L.append("")
-            L.append("| # | Author | Maps needing attention | Avg 5★ in section |")
-            L.append("|---|--------|------------------------|-------------------|")
-            for i, (author, count, avg) in enumerate(m["attention_authors"], 1):
-                L.append(f"| {i} | {md_cell(author, 28)} | {count} | {avg} |")
+            L.append("| # | Author | Low / falling | Few votes / fresh / gems | Avg 5★ in section |")
+            L.append("|---|--------|---------------|--------------------------|-------------------|")
+            for i, (author, count, low, other, avg) in enumerate(m["attention_authors"], 1):
+                L.append(f"| {i} | {md_cell(author, 28)} | {low} | {other} | {avg} |")
     else:
         L.append("_No maps need attention right now._")
     L.append("")
 
     L.append("## 🏆 Best Maps (by 5-Star, min. " + str(MIN_VOTES) + " votes)")
     L.append("")
-    L.append("| # | Map | 5★ Avg | Votes | YN |")
-    L.append("|---|-----|--------|-------|----|")
-    for rank, name, avg, votes, yn in m["best"]:
-        L.append(f"| {rank} | {md_cell(name, 48)} | {avg} | {votes} | {yn} |")
+    L.append("| # | Map | 5★ Avg | Votes |")
+    L.append("|---|-----|--------|-------|")
+    for rank, name, avg, votes, _yn in m["best"]:
+        L.append(f"| {rank} | {md_cell(name, 80)} | {avg} | {votes} |")
     L.append("")
 
     L.append("## 🔥 Most Popular (by 5-Star vote count)")
@@ -1123,7 +1170,7 @@ def render_markdown(m):
     L.append("| # | Map | 5★ Votes | 5★ Avg |")
     L.append("|---|-----|----------|--------|")
     for rank, name, votes, avg in m["popular"]:
-        L.append(f"| {rank} | {md_cell(name, 48)} | {votes} | {avg} |")
+        L.append(f"| {rank} | {md_cell(name, 80)} | {votes} | {avg} |")
     L.append("")
 
     L.append("## 💎 Rarely Played Maps (fewest votes)")
@@ -1136,12 +1183,20 @@ def render_markdown(m):
         L.append(f"_Vote movement compared with baseline snapshot "
                  f"({m['change_baseline']})._")
         L.append("")
-    L.append("| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status | Notes |")
-    L.append("|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|-------|")
+    show_notes = any((row[10] or "").strip() for row in m["least_played"])
+    if show_notes:
+        L.append("| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status | Notes |")
+        L.append("|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|-------|")
+    else:
+        L.append("| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status |")
+        L.append("|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|")
     for rank, name, author, env, uploaded, votes, new_votes, trend, avg, status, notes in m["least_played"]:
-        L.append(f"| {rank} | {md_cell(name, 38)} | {md_cell(author, 16)} | "
-                 f"{md_cell(env, 14)} | {uploaded} | {votes} | {new_votes} | {trend} | {avg} | "
-                 f"{status} | {md_cell(notes, 30)} |")
+        base = (f"| {rank} | {md_cell(name, 80)} | {md_cell(author, 24)} | "
+                f"{md_cell(env, 14)} | {uploaded} | {votes} | {new_votes} | {trend} | {avg} | "
+                f"{status} |")
+        if show_notes:
+            base += f" {md_cell(notes, 80)} |"
+        L.append(base)
     L.append("")
 
     L.append("## 🎮 How Maps Are Being Rated Right Now")
@@ -1156,7 +1211,7 @@ def render_markdown(m):
         L.append("| # | Map | 5★ Votes | 5★ Avg | New 5★ |")
         L.append("|---|-----|----------|--------|--------|")
         for rank, name, votes, avg, growth in m["active"]:
-            L.append(f"| {rank} | {md_cell(name, 44)} | {votes} | {avg} | {growth} |")
+            L.append(f"| {rank} | {md_cell(name, 80)} | {votes} | {avg} | {growth} |")
     else:
         L.append("_No vote growth detected yet between snapshots. This section "
                  "fills in once history accumulates._")
@@ -1182,7 +1237,7 @@ def render_markdown(m):
             L.append("| # | Map | 5★ before→after | Δ 5★ | 5★ Votes (new) |")
             L.append("|---|-----|-----------------|------|-----------------|")
             for rank, name, st, delta, votes in rows:
-                L.append(f"| {rank} | {md_cell(name, 44)} | {st} | {delta} | {votes} |")
+                L.append(f"| {rank} | {md_cell(name, 80)} | {st} | {delta} | {votes} |")
             L.append("")
         if tr.get("empty"):
             L.append(tr["empty"])
@@ -1204,7 +1259,7 @@ def render_markdown(m):
         L.append("| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status |")
         L.append("|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|")
         for rank, name, author, env, uploaded, votes, new_votes, trend, avg, status in nm["rows"]:
-            L.append(f"| {rank} | {md_cell(name, 36)} | {md_cell(author, 16)} | "
+            L.append(f"| {rank} | {md_cell(name, 80)} | {md_cell(author, 24)} | "
                      f"{md_cell(env, 14)} | {uploaded} | {votes} | {new_votes} | {trend} | {avg} | {status} |")
         L.append("")
     else:
@@ -1223,7 +1278,7 @@ def render_markdown(m):
         L.append("| # | Map | YN Rating | YN Votes |")
         L.append("|---|-----|-----------|----------|")
         for rank, name, rating, votes in m["favourites"]:
-            L.append(f"| {rank} | {md_cell(name, 48)} | {rating} | {votes} |")
+            L.append(f"| {rank} | {md_cell(name, 80)} | {rating} | {votes} |")
     else:
         L.append("_No maps have enough YES/NO votes yet._")
     L.append("")
@@ -1563,6 +1618,13 @@ def render_html(m):
         return (f'<section class="card"><div class="section-head">'
                 f'<h2>{svg_icon(icon_name)}<span>{esc(title)}</span></h2>{sub}</div>{body}</section>')
 
+    warnings = m.get("data_warnings") or []
+    if warnings:
+        warn_body = ('<p class="note">Check the sheet cells for these maps; '
+                     'the report shows the stored values.</p>')
+        warn_body += html_table(["Map", "Warning"], warnings, widths=(38, 62))
+        parts.append(section("Data Warnings", "alert", warn_body))
+
     attention_intro = ('<p class="note">Only 5-Star ratings are used. Reasons: low rating '
                        '(&lt; 3.0 with ≥ 5 votes), falling rating (Δ ≤ -0.20 with ≥ 5 votes), '
                        'few votes (0–4), and hidden gems (≥ 3.8 with 5–19 votes).</p>')
@@ -1570,26 +1632,37 @@ def render_html(m):
         attention_intro += (f'<p class="note">Showing {len(m["attention"])} of '
                             f'{m["attention_total"]} maps needing attention (up to 8 per reason).</p>')
     if m["attention"]:
+        show_notes = any((row[10] or "").strip() for row in m["attention"])
+        if show_notes:
+            att_headers = ["#", "Map", "Author", "Env", "5★ Votes", "New 5★", "5★ Avg",
+                           "Δ 5★", "Uploaded", "Reason", "Notes / Feedback"]
+            att_widths = (3, 18, 10, 7, 5, 5, 6, 6, 8, 10, 22)
+            att_rows = m["attention"]
+        else:
+            att_headers = ["#", "Map", "Author", "Env", "5★ Votes", "New 5★", "5★ Avg",
+                           "Δ 5★", "Uploaded", "Reason"]
+            att_widths = (4, 23, 13, 9, 6, 6, 8, 8, 10, 13)
+            att_rows = [r[:10] for r in m["attention"]]
         attention_body = attention_intro + html_table(
-            ["#", "Map", "Author", "Env", "5★ Votes", "New 5★", "5★ Avg", "Δ 5★",
-             "Uploaded", "Reason", "Notes / Feedback"],
-            m["attention"], numeric=(0, 4, 5, 6, 7),
-            widths=(3, 18, 10, 7, 5, 5, 6, 6, 8, 10, 22))
+            att_headers, att_rows, numeric=(0, 4, 5, 6, 7), widths=att_widths)
         if m.get("attention_authors"):
             attention_body += ('<p class="note"><strong>Creators / Authors with maps needing '
                               'attention</strong></p>')
             attention_body += html_table(
-                ["#", "Author", "Maps needing attention", "Avg 5★ in section"],
-                [[str(i), a, c, avg] for i, (a, c, avg) in enumerate(m["attention_authors"], 1)],
-                numeric=(0, 2, 3), widths=(4, 36, 30, 30))
+                ["#", "Author", "Low / falling", "Few votes / fresh / gems",
+                 "Avg 5★ in section"],
+                [[str(i), a, low, other, avg]
+                 for i, (a, count, low, other, avg) in enumerate(m["attention_authors"], 1)],
+                numeric=(0, 2, 3, 4), widths=(5, 39, 18, 20, 18))
     else:
         attention_body = attention_intro + '<p class="note">No maps need attention right now.</p>'
     parts.append(section("Maps That Need Attention", "sparkles", attention_body))
 
     parts.append(section(
         f"Best Maps (by 5-Star, min. {MIN_VOTES} votes)", "trophy",
-        html_table(["#", "Map", "5★ Avg", "Votes", "YN"], m["best"], numeric=(0, 2, 3, 4),
-                   widths=(4, 52, 14, 14, 16))))
+        html_table(["#", "Map", "5★ Avg", "Votes"],
+                   [r[:4] for r in m["best"]], numeric=(0, 2, 3),
+                   widths=(4, 60, 18, 18))))
     parts.append(section(
         "Most Popular (by 5-Star vote count)", "flame",
         html_table(["#", "Map", "5★ Votes", "5★ Avg"], m["popular"], numeric=(0, 2, 3),
@@ -1600,13 +1673,20 @@ def render_html(m):
     if m.get("change_baseline"):
         least_intro += (f'<p class="note">Vote movement compared with baseline snapshot '
                         f'({esc(m["change_baseline"])}).</p>')
+    if any((row[10] or "").strip() for row in m["least_played"]):
+        lp_headers = ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★",
+                      "5★ Trend", "5★ Avg", "Status", "Notes"]
+        lp_widths = (3, 18, 10, 7, 9, 5, 5, 7, 6, 10, 20)
+        lp_rows = m["least_played"]
+    else:
+        lp_headers = ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★",
+                      "5★ Trend", "5★ Avg", "Status"]
+        lp_widths = (4, 22, 12, 9, 11, 6, 6, 9, 7, 14)
+        lp_rows = [r[:10] for r in m["least_played"]]
     parts.append(section(
         "Rarely Played Maps (fewest votes)", "gem",
-        least_intro + html_table(
-            ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★", "5★ Trend",
-             "5★ Avg", "Status", "Notes"],
-            m["least_played"], numeric=(0, 5, 6, 8),
-            widths=(3, 18, 10, 7, 9, 5, 5, 7, 6, 10, 20))))
+        least_intro + html_table(lp_headers, lp_rows, numeric=(0, 5, 6, 8),
+                                 widths=lp_widths)))
 
     active_intro = ('<p class="note">We don\'t have raw play logs, so \'commonly played\' is '
                     'inferred from 5-Star vote activity: maps whose 5-Star vote counts grow fastest '

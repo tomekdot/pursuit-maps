@@ -104,7 +104,7 @@ python3 pipeline/periodic_report.py --auto
 
 ## Git & Commits
 
-- Default branch: `master`.
+- Default branch: `main`.
 - Commit subjects follow lowercase conventional style with the exact scope `pursuit-maps` (same pattern as `flare-hunt` uses `(flare-hunt)`): `type(pursuit-maps): lowercase summary`. Types: `feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`, `style`, `perf`. Examples: `fix(pursuit-maps): repair half-shifted rows where column H already holds YN Rating`, `docs(pursuit-maps): rewrite README ...`. Do not rewrite older commits that lack the scope.
 - Commits are SSH-signed; do not rewrite published history unless explicitly asked.
 - Do not stage local tooling artifacts (`memory/`, `.memory/`, `pipeline/gas_url.txt`, caches, or temporary preview files).

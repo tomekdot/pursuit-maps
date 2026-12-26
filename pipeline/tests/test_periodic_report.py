@@ -282,6 +282,7 @@ class LeastPlayedTest(unittest.TestCase):
         self.assertEqual(total, 6)
         self.assertTrue(authors)
         self.assertEqual(authors[0][0], "Unknown")
+        self.assertEqual(authors[0][1:4], ["6", "2", "4"])
         self.assertIn("Low rating", by_name["Low"][9])
         self.assertEqual(by_name["Low"][10], "fix CP")
         self.assertIn("Rating falling", by_name["Drop"][9])
@@ -289,6 +290,21 @@ class LeastPlayedTest(unittest.TestCase):
         self.assertIn("Fresh - collecting votes", by_name["Fresh"][9])
         self.assertIn("Hidden gem", by_name["Gem"][9])
         self.assertNotIn("Low rating", by_name["One vote"][9])
+
+
+class DataWarningsTest(unittest.TestCase):
+    def test_flags_rating_without_votes_and_negative_growth(self):
+        maps = [
+            {"uid": "a", "name": "A", "stars_avg": 3.4, "stars_total": 0},
+            {"uid": "b", "name": "B", "stars_avg": 4.0, "stars_total": 10},
+            {"uid": "c", "name": "C", "stars_avg": 4.0, "stars_total": 10},
+        ]
+        prev = {"b": {"uid": "b", "stars_total": 12},
+                "c": {"uid": "c", "stars_total": 8}}
+        warnings = pr.data_warnings(maps, prev)
+        self.assertEqual([w[0] for w in warnings], ["A", "B"])
+        self.assertIn("vote count is 0", warnings[0][1])
+        self.assertIn("dropped by 2", warnings[1][1])
 
 
 class TrendTest(unittest.TestCase):
@@ -379,6 +395,10 @@ class BuildReportTest(unittest.TestCase):
         self.assertIn("Save as PDF", page)
         self.assertIn('class="bar-fill"', page)
         self.assertIn("Pursuit &amp; &#x27;Pipe | Map&#x27;", page)
+        # Empty Notes and YN columns are hidden; longer names are kept in Markdown.
+        self.assertNotIn("Notes / Feedback", page)
+        self.assertNotIn("Notes</th>", page)
+        self.assertNotIn("YN</th>", page)
 
     def test_new_maps_survive_same_day_rerun_and_show_vote_change(self):
         fixed = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)

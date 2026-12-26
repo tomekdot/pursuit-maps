@@ -1,6 +1,6 @@
 # 🌙 Full Moon Pursuit Maps Report — 2026-12-26
 
-_Generated 2026-12-26 17:39 UTC · Full moon date: 2026-12-24 · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
+_Generated 2026-12-26 17:57 UTC · Full moon date: 2026-12-24 · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
 
 ## 📊 Snapshot
 
@@ -11,78 +11,85 @@ _Generated 2026-12-26 17:39 UTC · Full moon date: 2026-12-24 · Moon phase: **F
 - Maps needing attention: **117**
 - Vote-history snapshots: **90**
 
+## ⚠️ Data Warnings
+
+_Check the sheet cells for these maps; the report shows the stored values._
+
+- **Goal Hunt - Lagoon A08!**: 5★ rating 3.4/5 but 5★ vote count is 0; 5★ votes dropped by 54 vs baseline.
+- **Pursuit - Abandoned Playground**: 5★ votes dropped by 4 vs baseline.
+
 ## 🛠️ Maps That Need Attention
 
 _Only 5-Star ratings are used. Reasons: low rating (< 3.0 with ≥ 5 votes), falling rating (Δ ≤ -0.20 with ≥ 5 votes), few votes (0–4), and hidden gems (≥ 3.8 with 5–19 votes)._
 _Showing 35 of 117 maps needing attention (up to 8 per reason)._
 
-| # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason | Notes / Feedback |
-|---|-----|--------|-----|----------|--------|--------|------|----------|--------|------------------|
-| 1 | Goal Hunt - 1 block | — | — | 5 | +0 | 2.4/5 | +0.00 | — | Low rating |  |
-| 2 | PC-17 Flips and Flops | sparkster | Lagoon | 5 | +5 | 2.8/5 | new | 2026-12-17 | Low rating |  |
-| 3 | GHC3! #21 LETS GO GAMBLING | dogestar_tm | Stadium | 6 | +6 | 1.5/5 | new | 2026-12-21 | Low rating |  |
-| 4 | GHC3! #10 SnowMAP | jmtracks | Stadium | 7 | +7 | 2.3/5 | new | 2026-12-04 | Low rating |  |
-| 5 | Goal Hunt - Bullet | lukin27 | Stadium | 11 | +11 | 2.0/5 | new | 2025-02-09 | Low rating |  |
-| 6 | [Pursuit][LOL][Medium][2024]UpsideDo | not_avaliable | Stadium | 18 | +18 | 2.5/5 | new | 2024-11-07 | Low rating |  |
-| 7 | Pursuit - actual one block map | — | Stadium | 19 | +0 | 2.8/5 | +0.00 | — | Low rating |  |
-| 8 | Goal Hunt Christmas #7 Snowy Offroad | dogestar_tm | Stadium | 41 | +0 | 2.7/5 | +0.00 | 2024-12-07 | Low rating |  |
-| 9 | GHC2! #20 Magnet Chaos | dogestar_tm | Canyon | 13 | +1 | 3.5/5 | -0.70 | 2025-12-21 | Rating falling |  |
-| 10 | Goal Hunt - Lagoon A08! | owen8900 | Lagoon | 0 | -54 | 3.4/5 | +0.00 | 2018-04-23 | Old and ignored |  |
-| 11 | L o b o  b y  K i K i 1 1 3 | kk113 | Lagoon | 0 | +0 | — | — | 2025-11-30 | Old and ignored |  |
-| 12 | GHC3! #13 Lagoon A08 but more A08 | dogestar_tm | Lagoon | 0 | +0 | — | new | 2026-12-13 | Fresh - collecting votes |  |
-| 13 | PC-11-No idea what drove me into thi | sparkster | Stadium | 2 | +2 | 2.0/5 | new | 2026-12-11 | Fresh - collecting votes |  |
-| 14 | PC-19 Blooming in shape | sparkster | Canyon | 3 | +3 | 4.0/5 | new | 2026-12-19 | Fresh - collecting votes |  |
-| 15 | PC-21 Pursued in the City | sparkster | Lagoon | 3 | +3 | 4.3/5 | new | 2026-12-21 | Fresh - collecting votes |  |
-| 16 | PC-22 Sumo with Trains | sparkster | Valley | 3 | +3 | 4.0/5 | new | 2026-12-22 | Fresh - collecting votes |  |
-| 17 | PC-23 Sparkster's La- wait, I didn't | sparkster | Lagoon | 3 | +3 | 4.0/5 | new | 2026-12-23 | Fresh - collecting votes |  |
-| 18 | PC-24 The end of a Christmas Journey | sparkster | Stadium | 3 | +3 | 3.7/5 | new | 2026-12-24 | Fresh - collecting votes |  |
-| 19 | GHC3! #11 Bumpy Rooftops | dogestar_tm | Stadium | 4 | +4 | 3.8/5 | new | 2026-12-11 | Fresh - collecting votes |  |
-| 20 | F l a r i s  b y  K i K i 1 1 3 | — | — | 1 | +1 | 5.0/5 | new rating | — | Low votes |  |
-| 21 | GHC3! #8 Plate Runner | rodger80 | Lagoon | 2 | +2 | 4.5/5 | new | 2026-09-18 | Low votes |  |
-| 22 | S o r t  t h e  G a r b a g e  b y   | — | — | 3 | +3 | 4.3/5 | new rating | — | Low votes |  |
-| 23 | [Lati Goal Hunt] Fast Rotation | aurovee | Lagoon | 0 | +0 | — | new | 2018-04-09 | Low votes |  |
-| 24 | [Lati Pursuit] Valley City 2 | aurovee | Valley | 0 | +0 | — | new | 2018-07-08 | Low votes |  |
-| 25 | [OpenPursuit] Dirt Arena {V} | aurovee | Stadium | 0 | +0 | — | new | 2018-07-02 | Low votes |  |
-| 26 | [Pursuit] Aura Pursuit Arena | aurovee | Canyon | 0 | +0 | — | new | 2018-03-02 | Low votes |  |
-| 27 | [Pursuit] MagnetiZed | aurovee | Lagoon | 0 | +0 | — | new | 2018-02-26 | Low votes |  |
-| 28 | GHC3! #14 Magic Blue Gates | thelevelcode | Valley | 6 | +6 | 4.8/5 | new | 2026-12-14 | Hidden gem |  |
-| 29 | Pursuit - The Mall'''; | fabio_m | Stadium | 12 | +0 | 4.8/5 | +0.00 | 2016-02-24 | Hidden gem |  |
-| 30 | GHC3! #9 Cold Speedcheck | dogestar_tm | Canyon | 9 | +9 | 4.7/5 | new | 2026-12-08 | Hidden gem |  |
-| 31 | GHC2! #17 Simple Goal Hunt 2! | dogestar_tm | Stadium | 12 | +1 | 4.5/5 | +0.00 | 2025-12-21 | Hidden gem |  |
-| 32 | GHC3! #6 DitchDerby | dogestar_tm | Canyon | 12 | +12 | 4.5/5 | new | 2026-12-06 | Hidden gem |  |
-| 33 | PC-04-I like SPAGHETTIIIIIIIIIIIIII! | sparkster | Stadium | 9 | +9 | 4.4/5 | new | 2026-12-04 | Hidden gem |  |
-| 34 | P a c m a n ' s  S p a c e  B a s e  | kk113 | Lagoon | 11 | +2 | 4.3/5 | +0.10 | 2026-11-22 | Hidden gem |  |
-| 35 | APRIL FOOLS #1 | krongtekk | Stadium | 16 | +0 | 4.2/5 | +0.00 | 2026-03-10 | Hidden gem |  |
+| # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason |
+|---|-----|--------|-----|----------|--------|--------|------|----------|--------|
+| 1 | Goal Hunt - 1 block | — | — | 5 | +0 | 2.4/5 | +0.00 | — | Low rating |
+| 2 | PC-17 Flips and Flops | sparkster | Lagoon | 5 | +5 | 2.8/5 | new | 2026-12-17 | Low rating |
+| 3 | GHC3! #21 LETS GO GAMBLING | dogestar_tm | Stadium | 6 | +6 | 1.5/5 | new | 2026-12-21 | Low rating |
+| 4 | GHC3! #10 SnowMAP | jmtracks | Stadium | 7 | +7 | 2.3/5 | new | 2026-12-04 | Low rating |
+| 5 | Goal Hunt - Bullet | lukin27 | Stadium | 11 | +11 | 2.0/5 | new | 2025-02-09 | Low rating |
+| 6 | [Pursuit][LOL][Medium][2024]UpsideDown_Demo_revised_v2 | not_avaliable | Stadium | 18 | +18 | 2.5/5 | new | 2024-11-07 | Low rating |
+| 7 | Pursuit - actual one block map | — | Stadium | 19 | +0 | 2.8/5 | +0.00 | — | Low rating |
+| 8 | Goal Hunt Christmas #7 Snowy Offroad | dogestar_tm | Stadium | 41 | +0 | 2.7/5 | +0.00 | 2024-12-07 | Low rating |
+| 9 | GHC2! #20 Magnet Chaos | dogestar_tm | Canyon | 13 | +1 | 3.5/5 | -0.70 | 2025-12-21 | Rating falling |
+| 10 | Goal Hunt - Lagoon A08! | owen8900 | Lagoon | 0 | -54 | 3.4/5 | +0.00 | 2018-04-23 | Old and ignored |
+| 11 | L o b o  b y  K i K i 1 1 3 | kk113 | Lagoon | 0 | +0 | — | — | 2025-11-30 | Old and ignored |
+| 12 | GHC3! #13 Lagoon A08 but more A08 | dogestar_tm | Lagoon | 0 | +0 | — | new | 2026-12-13 | Fresh - collecting votes |
+| 13 | PC-11-No idea what drove me into this | sparkster | Stadium | 2 | +2 | 2.0/5 | new | 2026-12-11 | Fresh - collecting votes |
+| 14 | PC-19 Blooming in shape | sparkster | Canyon | 3 | +3 | 4.0/5 | new | 2026-12-19 | Fresh - collecting votes |
+| 15 | PC-21 Pursued in the City | sparkster | Lagoon | 3 | +3 | 4.3/5 | new | 2026-12-21 | Fresh - collecting votes |
+| 16 | PC-22 Sumo with Trains | sparkster | Valley | 3 | +3 | 4.0/5 | new | 2026-12-22 | Fresh - collecting votes |
+| 17 | PC-23 Sparkster's La- wait, I didn't ask for this | sparkster | Lagoon | 3 | +3 | 4.0/5 | new | 2026-12-23 | Fresh - collecting votes |
+| 18 | PC-24 The end of a Christmas Journey | sparkster | Stadium | 3 | +3 | 3.7/5 | new | 2026-12-24 | Fresh - collecting votes |
+| 19 | GHC3! #11 Bumpy Rooftops | dogestar_tm | Stadium | 4 | +4 | 3.8/5 | new | 2026-12-11 | Fresh - collecting votes |
+| 20 | F l a r i s  b y  K i K i 1 1 3 | — | — | 1 | +1 | 5.0/5 | new rating | — | Low votes |
+| 21 | GHC3! #8 Plate Runner | rodger80 | Lagoon | 2 | +2 | 4.5/5 | new | 2026-09-18 | Low votes |
+| 22 | S o r t  t h e  G a r b a g e  b y  K i K i 1 1 3 | — | — | 3 | +3 | 4.3/5 | new rating | — | Low votes |
+| 23 | [Lati Goal Hunt] Fast Rotation | aurovee | Lagoon | 0 | +0 | — | new | 2018-04-09 | Low votes |
+| 24 | [Lati Pursuit] Valley City 2 | aurovee | Valley | 0 | +0 | — | new | 2018-07-08 | Low votes |
+| 25 | [OpenPursuit] Dirt Arena {V} | aurovee | Stadium | 0 | +0 | — | new | 2018-07-02 | Low votes |
+| 26 | [Pursuit] Aura Pursuit Arena | aurovee | Canyon | 0 | +0 | — | new | 2018-03-02 | Low votes |
+| 27 | [Pursuit] MagnetiZed | aurovee | Lagoon | 0 | +0 | — | new | 2018-02-26 | Low votes |
+| 28 | GHC3! #14 Magic Blue Gates | thelevelcode | Valley | 6 | +6 | 4.8/5 | new | 2026-12-14 | Hidden gem |
+| 29 | Pursuit - The Mall'''; | fabio_m | Stadium | 12 | +0 | 4.8/5 | +0.00 | 2016-02-24 | Hidden gem |
+| 30 | GHC3! #9 Cold Speedcheck | dogestar_tm | Canyon | 9 | +9 | 4.7/5 | new | 2026-12-08 | Hidden gem |
+| 31 | GHC2! #17 Simple Goal Hunt 2! | dogestar_tm | Stadium | 12 | +1 | 4.5/5 | +0.00 | 2025-12-21 | Hidden gem |
+| 32 | GHC3! #6 DitchDerby | dogestar_tm | Canyon | 12 | +12 | 4.5/5 | new | 2026-12-06 | Hidden gem |
+| 33 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | sparkster | Stadium | 9 | +9 | 4.4/5 | new | 2026-12-04 | Hidden gem |
+| 34 | P a c m a n ' s  S p a c e  B a s e  b y  K i K i 1 1 3 | kk113 | Lagoon | 11 | +2 | 4.3/5 | +0.10 | 2026-11-22 | Hidden gem |
+| 35 | APRIL FOOLS #1 | krongtekk | Stadium | 16 | +0 | 4.2/5 | +0.00 | 2026-03-10 | Hidden gem |
 
 **Creators / Authors with maps needing attention**
 
-| # | Author | Maps needing attention | Avg 5★ in section |
-|---|--------|------------------------|-------------------|
-| 1 | dogestar_tm | 21 | 3.9/5 |
-| 2 | sparkster | 20 | 3.7/5 |
-| 3 | Unknown | 12 | 3.8/5 |
-| 4 | owen8900 | 11 | 3.4/5 |
-| 5 | aurovee | 10 | — |
-| 6 | kk113 | 5 | 4.1/5 |
-| 7 | krongtekk | 5 | 3.9/5 |
-| 8 | lukin27 | 4 | 3.3/5 |
-| 9 | cime62 | 4 | — |
-| 10 | rodger80 | 3 | 4.1/5 |
+| # | Author | Low / falling | Few votes / fresh / gems | Avg 5★ in section |
+|---|--------|---------------|--------------------------|-------------------|
+| 1 | dogestar_tm | 3 | 18 | 3.9/5 |
+| 2 | Unknown | 2 | 10 | 3.8/5 |
+| 3 | sparkster | 1 | 19 | 3.7/5 |
+| 4 | lukin27 | 1 | 3 | 3.3/5 |
+| 5 | jmtracks | 1 | 2 | 3.3/5 |
+| 6 | not_avaliable | 1 | 0 | 2.5/5 |
+| 7 | owen8900 | 0 | 11 | 3.4/5 |
+| 8 | aurovee | 0 | 10 | — |
+| 9 | kk113 | 0 | 5 | 4.1/5 |
+| 10 | krongtekk | 0 | 5 | 3.9/5 |
 
 ## 🏆 Best Maps (by 5-Star, min. 20 votes)
 
-| # | Map | 5★ Avg | Votes | YN |
-|---|-----|--------|-------|----|
-| 1 | P l u s  b y  K i K i 1 1 3 | 4.4/5 | 29 | — |
-| 2 | 42K ants [WR] | 4.3/5 | 28 | — |
-| 3 | Pursuit - Thunderbowl | 4.3/5 | 24 | — |
-| 4 | Pursuit - Surrounded | 4.2/5 | 44 | — |
-| 5 | Pursuit - Rocket Mania | 4.2/5 | 42 | — |
-| 6 | Pursuit - Lunar Landing | 4.2/5 | 33 | — |
-| 7 | Pursuit - this map exists because im bored V2 | 4.2/5 | 27 | — |
-| 8 | Goal Hunt Christmas #20 "Another dirt map?" "yes | 4.2/5 | 26 | — |
-| 9 | Pursuit - The Crazy Rampage! | 4.1/5 | 83 | — |
-| 10 | Goal Hunt Christmas #21 It's a map | 4.1/5 | 57 | — |
+| # | Map | 5★ Avg | Votes |
+|---|-----|--------|-------|
+| 1 | P l u s  b y  K i K i 1 1 3 | 4.4/5 | 29 |
+| 2 | 42K ants [WR] | 4.3/5 | 28 |
+| 3 | Pursuit - Thunderbowl | 4.3/5 | 24 |
+| 4 | Pursuit - Surrounded | 4.2/5 | 44 |
+| 5 | Pursuit - Rocket Mania | 4.2/5 | 42 |
+| 6 | Pursuit - Lunar Landing | 4.2/5 | 33 |
+| 7 | Pursuit - this map exists because im bored V2 | 4.2/5 | 27 |
+| 8 | Goal Hunt Christmas #20 "Another dirt map?" "yes al" | 4.2/5 | 26 |
+| 9 | Pursuit - The Crazy Rampage! | 4.1/5 | 83 |
+| 10 | Goal Hunt Christmas #21 It's a map | 4.1/5 | 57 |
 
 ## 🔥 Most Popular (by 5-Star vote count)
 
@@ -105,18 +112,18 @@ _We don't have raw play logs, so vote counts are a proxy for how often a map get
 
 _Vote movement compared with baseline snapshot (2026-11-26 14:36 UTC)._
 
-| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status | Notes |
-|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|-------|
-| 1 | Goal Hunt - Lagoon A08! | owen8900 | Lagoon | 2018-04-23 | 0 | -54 | → +0.00 | 3.4/5 | No votes yet |  |
-| 2 | [Lati Goal Hunt] Fast Rotation | aurovee | Lagoon | 2018-04-09 | 0 | +0 | new | — | No votes yet |  |
-| 3 | [Lati Pursuit] Valley City 2 | aurovee | Valley | 2018-07-08 | 0 | +0 | new | — | No votes yet |  |
-| 4 | [OpenPursuit] Dirt Arena {V} | aurovee | Stadium | 2018-07-02 | 0 | +0 | new | — | No votes yet |  |
-| 5 | [Pursuit] Aura Pursuit Arena | aurovee | Canyon | 2018-03-02 | 0 | +0 | new | — | No votes yet |  |
-| 6 | [Pursuit] MagnetiZed | aurovee | Lagoon | 2018-02-26 | 0 | +0 | new | — | No votes yet |  |
-| 7 | [Pursuit] Rollercoaster Box | aurovee | Lagoon | 2018-02-27 | 0 | +0 | new | — | No votes yet |  |
-| 8 | [Pursuit] Valley City | aurovee | Valley | 2018-03-01 | 0 | +0 | new | — | No votes yet |  |
-| 9 | [Pursuit] Wildbreath Castle | aurovee | Valley | 2018-03-10 | 0 | +0 | new | — | No votes yet |  |
-| 10 | [Stadium Pursuit] Maze Runner | aurovee | Stadium | 2018-03-06 | 0 | +0 | new | — | No votes yet |  |
+| # | Map | Author | Env | Uploaded | 5★ Votes | New 5★ | 5★ Trend | 5★ Avg | Status |
+|---|-----|--------|-----|----------|----------|--------|----------|--------|--------|
+| 1 | Goal Hunt - Lagoon A08! | owen8900 | Lagoon | 2018-04-23 | 0 | -54 | → +0.00 | 3.4/5 | No votes yet |
+| 2 | [Lati Goal Hunt] Fast Rotation | aurovee | Lagoon | 2018-04-09 | 0 | +0 | new | — | No votes yet |
+| 3 | [Lati Pursuit] Valley City 2 | aurovee | Valley | 2018-07-08 | 0 | +0 | new | — | No votes yet |
+| 4 | [OpenPursuit] Dirt Arena {V} | aurovee | Stadium | 2018-07-02 | 0 | +0 | new | — | No votes yet |
+| 5 | [Pursuit] Aura Pursuit Arena | aurovee | Canyon | 2018-03-02 | 0 | +0 | new | — | No votes yet |
+| 6 | [Pursuit] MagnetiZed | aurovee | Lagoon | 2018-02-26 | 0 | +0 | new | — | No votes yet |
+| 7 | [Pursuit] Rollercoaster Box | aurovee | Lagoon | 2018-02-27 | 0 | +0 | new | — | No votes yet |
+| 8 | [Pursuit] Valley City | aurovee | Valley | 2018-03-01 | 0 | +0 | new | — | No votes yet |
+| 9 | [Pursuit] Wildbreath Castle | aurovee | Valley | 2018-03-10 | 0 | +0 | new | — | No votes yet |
+| 10 | [Stadium Pursuit] Maze Runner | aurovee | Stadium | 2018-03-06 | 0 | +0 | new | — | No votes yet |
 
 ## 🎮 How Maps Are Being Rated Right Now
 
@@ -131,7 +138,7 @@ _We don't have raw play logs, so 'commonly played' is inferred from 5-Star vote 
 | 3 | Goal Hunt - Slug Hunt | 31 | 3.5/5 | +3 |
 | 4 | GHC2! #3 Bugslide Ice | 41 | 3.3/5 | +3 |
 | 5 | Pursuit - BLOCKY WORLD #1 | 12 | 3.3/5 | +3 |
-| 6 | S o r t  t h e  G a r b a g e  b y  K i K i  | 3 | 4.3/5 | +3 |
+| 6 | S o r t  t h e  G a r b a g e  b y  K i K i 1 1 3 | 3 | 4.3/5 | +3 |
 | 7 | Pursuit - Mele-Mele | 505 | 3.8/5 | +2 |
 | 8 | Goal Hunt - Rolling Out | 218 | 3.7/5 | +2 |
 | 9 | Goal Hunt - Stadium A08! | 52 | 3.4/5 | +2 |
@@ -218,10 +225,10 @@ _Comparing baseline snapshot (2026-11-26 14:36 UTC) with latest (2026-12-26 11:2
 | 3 | GHC2! #8 Negative Degrees | 3.9/5→3.7/5 | -0.20 | 19 (+2) |
 | 4 | Goal Hunt - Space Claw | 4.2/5→4.1/5 | -0.10 | 25 (+0) |
 | 5 | GHC2! #11 Cold Heights | 4.2/5→4.1/5 | -0.10 | 29 (+1) |
-| 6 | Pursuit - Deep Dip Floor 0 and 1 but from Te | 3.5/5→3.4/5 | -0.10 | 30 (+2) |
+| 6 | Pursuit - Deep Dip Floor 0 and 1 but from Temu | 3.5/5→3.4/5 | -0.10 | 30 (+2) |
 | 7 | Goal Hunt Christmas #10 Goal Hunt Bowl | 3.7/5→3.6/5 | -0.10 | 34 (+1) |
 | 8 | Goal Hunt - Ula Ula | 3.9/5→3.8/5 | -0.10 | 42 (+1) |
-| 9 | goal hunt-i dont know what to name this bnfv | 3.9/5→3.8/5 | -0.10 | 41 (+1) |
+| 9 | goal hunt-i dont know what to name this bnfvghvndxsc | 3.9/5→3.8/5 | -0.10 | 41 (+1) |
 | 10 | Goal Hunt - Slug Hunt | 3.6/5→3.5/5 | -0.10 | 31 (+3) |
 
 _Only maps with a 5-Star rating in both snapshots and at least 10 5-Star votes are compared._
@@ -238,7 +245,7 @@ _Only maps with a 5-Star rating in both snapshots and at least 10 5-Star votes a
 | 4 | PC-20 Bugslide Purgatory | sparkster | Stadium | 2026-12-20 | 4 | +4 | new | 3.8/5 | Too few votes |
 | 5 | PC-21 Pursued in the City | sparkster | Lagoon | 2026-12-21 | 3 | +3 | new | 4.3/5 | Too few votes |
 | 6 | PC-22 Sumo with Trains | sparkster | Valley | 2026-12-22 | 3 | +3 | new | 4.0/5 | Too few votes |
-| 7 | PC-23 Sparkster's La- wait, I didn't | sparkster | Lagoon | 2026-12-23 | 3 | +3 | new | 4.0/5 | Too few votes |
+| 7 | PC-23 Sparkster's La- wait, I didn't ask for this | sparkster | Lagoon | 2026-12-23 | 3 | +3 | new | 4.0/5 | Too few votes |
 | 8 | PC-24 The end of a Christmas Journey | sparkster | Stadium | 2026-12-24 | 3 | +3 | new | 3.7/5 | Too few votes |
 | 9 | [GHC3!] #20 Underground | faithyfast | Canyon | 2026-12-20 | 6 | +6 | new | 3.7/5 | Good, needs plays |
 

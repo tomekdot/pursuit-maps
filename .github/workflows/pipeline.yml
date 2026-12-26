@@ -67,4 +67,4 @@ jobs:
           git add data/feedback_full_json data/vote_history.json data/missing_maps.json vote_report.md missing_maps_report.md 2>/dev/null
           git diff --cached --quiet || git commit -m "chore(pursuit-maps): pipeline update $(date -u +%Y-%m-%d-%H%M)"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/tomekdot/pursuit-maps.git"
-          git push origin HEAD:master
+          git push origin HEAD:main

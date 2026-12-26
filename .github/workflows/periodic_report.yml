@@ -38,4 +38,4 @@ jobs:
           if [ -f data/full_moon_history.json ]; then git add data/full_moon_history.json; fi
           git diff --cached --quiet || git commit -m "chore(pursuit-maps): periodic report $(date -u +%Y-%m-%d)"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/tomekdot/pursuit-maps.git"
-          git push origin HEAD:master
+          git push origin HEAD:main
