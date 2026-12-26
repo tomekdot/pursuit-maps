@@ -1410,7 +1410,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .kpi-value { font-size: 1.3rem; }
 }
 @media print {
-  @page { size: A4; margin: 10mm; }
+  @page { size: A4 landscape; margin: 10mm; }
   :root {
     --bg-canvas: #ffffff;
     --bg-surface: #ffffff;
@@ -1430,7 +1430,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     box-shadow: none;
     border: 1px solid #d5dde8;
     border-radius: 0;
-    padding: 12px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    width: 100%;
     overflow: visible;
     break-inside: auto;
     page-break-inside: auto;
@@ -1445,11 +1447,22 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   h1 { font-size: 1.55rem; }
   .section-head { break-after: avoid; page-break-after: avoid; }
   .section-grid { grid-template-columns: 1fr; gap: 10px; }
-  .table-wrap { overflow: visible; }
-  table { width: 100%; font-size: 8pt; }
+  .table-wrap { overflow: visible; border-radius: 0; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 7.5pt; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; page-break-inside: avoid; }
-  th, td { padding: 4px 6px; overflow-wrap: anywhere; word-break: break-word; }
+  th, td { padding: 4px 6px; }
+  th {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    line-height: 1.25;
+    font-size: 6.8pt;
+    letter-spacing: .02em;
+  }
+  td { word-break: normal; overflow-wrap: break-word; line-height: 1.35; }
+  th.num { white-space: normal; }
+  td.num { white-space: nowrap; }
   .map-name { min-width: 0; }
   .bar-row { break-inside: avoid; page-break-inside: avoid; }
   .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1457,8 +1470,12 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 """
 
 
-def html_table(headers, rows, numeric=()):
-    out = ['<div class="table-wrap"><table><thead><tr>']
+def html_table(headers, rows, numeric=(), widths=None):
+    out = ['<div class="table-wrap"><table>']
+    if widths:
+        cols = "".join(f'<col style="width:{w}%">' for w in widths)
+        out.append(f"<colgroup>{cols}</colgroup>")
+    out.append("<thead><tr>")
     for i, h in enumerate(headers):
         cls = ' class="num"' if i in numeric else ""
         out.append(f"<th{cls}>{esc(h)}</th>")
@@ -1545,24 +1562,27 @@ def render_html(m):
         attention_body = attention_intro + html_table(
             ["#", "Map", "Author", "Env", "5★ Votes", "New 5★", "5★ Avg", "Δ 5★",
              "Uploaded", "Reason", "Notes / Feedback"],
-            m["attention"], numeric=(0, 4, 5, 6, 7))
+            m["attention"], numeric=(0, 4, 5, 6, 7),
+            widths=(3, 18, 10, 7, 5, 5, 6, 6, 8, 10, 22))
         if m.get("attention_authors"):
             attention_body += ('<p class="note"><strong>Creators / Authors with maps needing '
                               'attention</strong></p>')
             attention_body += html_table(
                 ["#", "Author", "Maps needing attention", "Avg 5★ in section"],
                 [[str(i), a, c, avg] for i, (a, c, avg) in enumerate(m["attention_authors"], 1)],
-                numeric=(0, 2, 3))
+                numeric=(0, 2, 3), widths=(4, 36, 30, 30))
     else:
         attention_body = attention_intro + '<p class="note">No maps need attention right now.</p>'
     parts.append(section("Maps That Need Attention", "sparkles", attention_body))
 
     parts.append(section(
         f"Best Maps (by 5-Star, min. {MIN_VOTES} votes)", "trophy",
-        html_table(["#", "Map", "5★ Avg", "Votes", "YN"], m["best"], numeric=(0, 2, 3, 4))))
+        html_table(["#", "Map", "5★ Avg", "Votes", "YN"], m["best"], numeric=(0, 2, 3, 4),
+                   widths=(4, 52, 14, 14, 16))))
     parts.append(section(
         "Most Popular (by 5-Star vote count)", "flame",
-        html_table(["#", "Map", "5★ Votes", "5★ Avg"], m["popular"], numeric=(0, 2, 3))))
+        html_table(["#", "Map", "5★ Votes", "5★ Avg"], m["popular"], numeric=(0, 2, 3),
+                   widths=(4, 56, 20, 20))))
     least_intro = ('<p class="note">We don\'t have raw play logs, so vote counts are a proxy for '
                    'how often a map gets played and clicked. These maps need more plays and votes '
                    '— try them and rate them.</p>')
@@ -1574,7 +1594,8 @@ def render_html(m):
         least_intro + html_table(
             ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★", "5★ Trend",
              "5★ Avg", "Status", "Notes"],
-            m["least_played"], numeric=(0, 5, 6, 8))))
+            m["least_played"], numeric=(0, 5, 6, 8),
+            widths=(3, 18, 10, 7, 9, 5, 5, 7, 6, 10, 20))))
 
     active_intro = ('<p class="note">We don\'t have raw play logs, so \'commonly played\' is '
                     'inferred from 5-Star vote activity: maps whose 5-Star vote counts grow fastest '
@@ -1583,7 +1604,7 @@ def render_html(m):
     if m["active"]:
         active_body += html_table(
             ["#", "Map", "5★ Votes", "5★ Avg", "New 5★"],
-            m["active"], numeric=(0, 2, 3, 4))
+            m["active"], numeric=(0, 2, 3, 4), widths=(4, 48, 16, 16, 16))
     else:
         active_body += ('<p class="note">No vote growth detected yet between snapshots. '
                         'This section fills in once history accumulates.</p>')
@@ -1607,7 +1628,7 @@ def render_html(m):
             trend_body += f'<p class="note"><strong>{esc(heading)}</strong></p>'
             trend_body += html_table(
                 ["#", "Map", "5★ before→after", "Δ 5★", "5★ Votes (new)"],
-                rows, numeric=(0, 3, 4))
+                rows, numeric=(0, 3, 4), widths=(4, 44, 18, 14, 20))
         trend_body += f'<p class="note">{esc(plain_md(tr.get("empty") or tr["note"]))}</p>'
     else:
         trend_body = (f'<p class="note">{esc(plain_md(tr["note"]))}</p>'
@@ -1620,13 +1641,15 @@ def render_html(m):
         new_body += html_table(
             ["#", "Map", "Author", "Env", "Uploaded", "5★ Votes", "New 5★",
              "5★ Trend", "5★ Avg", "Status"],
-            nm["rows"], numeric=(0, 5, 6, 8))
+            nm["rows"], numeric=(0, 5, 6, 8),
+            widths=(3, 24, 12, 7, 10, 6, 6, 8, 7, 17))
     else:
         new_body = f'<p class="note">{esc(plain_md(nm["text"]))}</p>'
     parts.append(section("New Since Last Report", "sparkles", new_body))
 
     if m["favourites"]:
-        fav_body = html_table(["#", "Map", "YN Rating", "YN Votes"], m["favourites"], numeric=(0, 2, 3))
+        fav_body = html_table(["#", "Map", "YN Rating", "YN Votes"], m["favourites"], numeric=(0, 2, 3),
+                              widths=(4, 55, 20, 21))
     else:
         fav_body = '<p class="note">No maps have enough YES/NO votes yet.</p>'
     parts.append(section(

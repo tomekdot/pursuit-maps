@@ -1,6 +1,6 @@
 # 🌙 Full Moon Pursuit Maps Report — 2026-12-26
 
-_Generated 2026-12-26 16:58 UTC · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
+_Generated 2026-12-26 17:21 UTC · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
 
 ## 📊 Snapshot
 
