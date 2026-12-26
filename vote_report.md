@@ -1,28 +1,29 @@
-# Vote Report - 2026-12-25 11:52 UTC
+# Vote Report - 2026-12-26 11:22 UTC
 
-Generated: 2026-12-25 11:52 UTC | Previous: 2026-12-24 12:00 UTC
+Generated: 2026-12-26 11:22 UTC | Previous: 2026-12-25 11:52 UTC
 
 ## Summary
 
 - Total maps: 316
-- Maps with rating changes: 4
-- Ratings risen: 3
+- Maps with rating changes: 5
+- Ratings risen: 4
 - Ratings fallen: 1
-- New maps: 219
+- New maps: 0
 
 ## Ratings Risen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #12 2-Floored Chaos | N/A | N/A | 3.0/5 | 3.7/5 |
-| 2 | GHC3! #3 Snowy Arenas | N/A | N/A | 3.7/5 | 3.9/5 |
-| 3 | Goal Hunt TMNF E03 | N/A | N/A | 3.6/5 | 3.7/5 |
+| 1 | PC-22 Sumo with Trains | N/A | N/A | N/A | 4.0/5 |
+| 2 | PC-23 Sparkster&#039;s La- wait, I didn&#039;t ask | N/A | N/A | N/A | 4.0/5 |
+| 3 | PC-24 The end of a Christmas Journey | N/A | N/A | N/A | 3.7/5 |
+| 4 | PC-03-Peek-A-Boo | N/A | N/A | 4.0/5 | 4.3/5 |
 
 ## Ratings Fallen
 
 | # | Map | YN before | YN after | Stars before | Stars after |
 |---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #7 Frozen Plains | N/A | N/A | 4.3/5 | 4.1/5 |
+| 1 | GHC3! #24 Bugslidin! | N/A | N/A | 3.5/5 | 3.0/5 |
 
 ## Top 10 by 5-Star Rating
 
