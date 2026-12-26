@@ -1,6 +1,6 @@
 # 🌙 Full Moon Pursuit Maps Report — 2026-12-26
 
-_Generated 2026-12-26 17:57 UTC · Full moon date: 2026-12-24 · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
+_Generated 2026-12-26 18:53 UTC · Full moon date: 2026-12-24 · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
 
 ## 📊 Snapshot
 
@@ -21,7 +21,7 @@ _Check the sheet cells for these maps; the report shows the stored values._
 ## 🛠️ Maps That Need Attention
 
 _Only 5-Star ratings are used. Reasons: low rating (< 3.0 with ≥ 5 votes), falling rating (Δ ≤ -0.20 with ≥ 5 votes), few votes (0–4), and hidden gems (≥ 3.8 with 5–19 votes)._
-_Showing 35 of 117 maps needing attention (up to 8 per reason)._
+_Showing 47 of 117 maps needing attention (up to 12 per reason)._
 
 | # | Map | Author | Env | 5★ Votes | New 5★ | 5★ Avg | Δ 5★ | Uploaded | Reason |
 |---|-----|--------|-----|----------|--------|--------|------|----------|--------|
@@ -44,22 +44,34 @@ _Showing 35 of 117 maps needing attention (up to 8 per reason)._
 | 17 | PC-23 Sparkster's La- wait, I didn't ask for this | sparkster | Lagoon | 3 | +3 | 4.0/5 | new | 2026-12-23 | Fresh - collecting votes |
 | 18 | PC-24 The end of a Christmas Journey | sparkster | Stadium | 3 | +3 | 3.7/5 | new | 2026-12-24 | Fresh - collecting votes |
 | 19 | GHC3! #11 Bumpy Rooftops | dogestar_tm | Stadium | 4 | +4 | 3.8/5 | new | 2026-12-11 | Fresh - collecting votes |
-| 20 | F l a r i s  b y  K i K i 1 1 3 | — | — | 1 | +1 | 5.0/5 | new rating | — | Low votes |
-| 21 | GHC3! #8 Plate Runner | rodger80 | Lagoon | 2 | +2 | 4.5/5 | new | 2026-09-18 | Low votes |
-| 22 | S o r t  t h e  G a r b a g e  b y  K i K i 1 1 3 | — | — | 3 | +3 | 4.3/5 | new rating | — | Low votes |
-| 23 | [Lati Goal Hunt] Fast Rotation | aurovee | Lagoon | 0 | +0 | — | new | 2018-04-09 | Low votes |
-| 24 | [Lati Pursuit] Valley City 2 | aurovee | Valley | 0 | +0 | — | new | 2018-07-08 | Low votes |
-| 25 | [OpenPursuit] Dirt Arena {V} | aurovee | Stadium | 0 | +0 | — | new | 2018-07-02 | Low votes |
-| 26 | [Pursuit] Aura Pursuit Arena | aurovee | Canyon | 0 | +0 | — | new | 2018-03-02 | Low votes |
-| 27 | [Pursuit] MagnetiZed | aurovee | Lagoon | 0 | +0 | — | new | 2018-02-26 | Low votes |
-| 28 | GHC3! #14 Magic Blue Gates | thelevelcode | Valley | 6 | +6 | 4.8/5 | new | 2026-12-14 | Hidden gem |
-| 29 | Pursuit - The Mall'''; | fabio_m | Stadium | 12 | +0 | 4.8/5 | +0.00 | 2016-02-24 | Hidden gem |
-| 30 | GHC3! #9 Cold Speedcheck | dogestar_tm | Canyon | 9 | +9 | 4.7/5 | new | 2026-12-08 | Hidden gem |
-| 31 | GHC2! #17 Simple Goal Hunt 2! | dogestar_tm | Stadium | 12 | +1 | 4.5/5 | +0.00 | 2025-12-21 | Hidden gem |
-| 32 | GHC3! #6 DitchDerby | dogestar_tm | Canyon | 12 | +12 | 4.5/5 | new | 2026-12-06 | Hidden gem |
-| 33 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | sparkster | Stadium | 9 | +9 | 4.4/5 | new | 2026-12-04 | Hidden gem |
-| 34 | P a c m a n ' s  S p a c e  B a s e  b y  K i K i 1 1 3 | kk113 | Lagoon | 11 | +2 | 4.3/5 | +0.10 | 2026-11-22 | Hidden gem |
-| 35 | APRIL FOOLS #1 | krongtekk | Stadium | 16 | +0 | 4.2/5 | +0.00 | 2026-03-10 | Hidden gem |
+| 20 | GHC3! #24 Bugslidin! | krongtekk | Stadium | 4 | +4 | 3.0/5 | new | 2026-12-24 | Fresh - collecting votes |
+| 21 | GHC3! #5 Winter Crater | dogestar_tm | Valley | 4 | +4 | 3.8/5 | new | 2026-12-04 | Fresh - collecting votes |
+| 22 | PC-03-Peek-A-Boo | sparkster | Lagoon | 4 | +4 | 4.3/5 | new | 2026-12-03 | Fresh - collecting votes |
+| 23 | PC-13-Happy Ba- I mean Happy Lagoon | sparkster | Lagoon | 4 | +4 | 3.5/5 | new | 2026-12-13 | Fresh - collecting votes |
+| 24 | F l a r i s  b y  K i K i 1 1 3 | — | — | 1 | +1 | 5.0/5 | new rating | — | Low votes |
+| 25 | GHC3! #8 Plate Runner | rodger80 | Lagoon | 2 | +2 | 4.5/5 | new | 2026-09-18 | Low votes |
+| 26 | S o r t  t h e  G a r b a g e  b y  K i K i 1 1 3 | — | — | 3 | +3 | 4.3/5 | new rating | — | Low votes |
+| 27 | [Lati Goal Hunt] Fast Rotation | aurovee | Lagoon | 0 | +0 | — | new | 2018-04-09 | Low votes |
+| 28 | [Lati Pursuit] Valley City 2 | aurovee | Valley | 0 | +0 | — | new | 2018-07-08 | Low votes |
+| 29 | [OpenPursuit] Dirt Arena {V} | aurovee | Stadium | 0 | +0 | — | new | 2018-07-02 | Low votes |
+| 30 | [Pursuit] Aura Pursuit Arena | aurovee | Canyon | 0 | +0 | — | new | 2018-03-02 | Low votes |
+| 31 | [Pursuit] MagnetiZed | aurovee | Lagoon | 0 | +0 | — | new | 2018-02-26 | Low votes |
+| 32 | [Pursuit] Rollercoaster Box | aurovee | Lagoon | 0 | +0 | — | new | 2018-02-27 | Low votes |
+| 33 | [Pursuit] Valley City | aurovee | Valley | 0 | +0 | — | new | 2018-03-01 | Low votes |
+| 34 | [Pursuit] Wildbreath Castle | aurovee | Valley | 0 | +0 | — | new | 2018-03-10 | Low votes |
+| 35 | [Stadium Pursuit] Maze Runner | aurovee | Stadium | 0 | +0 | — | new | 2018-03-06 | Low votes |
+| 36 | GHC3! #14 Magic Blue Gates | thelevelcode | Valley | 6 | +6 | 4.8/5 | new | 2026-12-14 | Hidden gem |
+| 37 | Pursuit - The Mall'''; | fabio_m | Stadium | 12 | +0 | 4.8/5 | +0.00 | 2016-02-24 | Hidden gem |
+| 38 | GHC3! #9 Cold Speedcheck | dogestar_tm | Canyon | 9 | +9 | 4.7/5 | new | 2026-12-08 | Hidden gem |
+| 39 | GHC2! #17 Simple Goal Hunt 2! | dogestar_tm | Stadium | 12 | +1 | 4.5/5 | +0.00 | 2025-12-21 | Hidden gem |
+| 40 | GHC3! #6 DitchDerby | dogestar_tm | Canyon | 12 | +12 | 4.5/5 | new | 2026-12-06 | Hidden gem |
+| 41 | PC-04-I like SPAGHETTIIIIIIIIIIIIII!!!!!! | sparkster | Stadium | 9 | +9 | 4.4/5 | new | 2026-12-04 | Hidden gem |
+| 42 | P a c m a n ' s  S p a c e  B a s e  b y  K i K i 1 1 3 | kk113 | Lagoon | 11 | +2 | 4.3/5 | +0.10 | 2026-11-22 | Hidden gem |
+| 43 | APRIL FOOLS #1 | krongtekk | Stadium | 16 | +0 | 4.2/5 | +0.00 | 2026-03-10 | Hidden gem |
+| 44 | GHC2! #6 Jolly Ravine | dogestar_tm | Canyon | 16 | +0 | 4.2/5 | +0.00 | 2025-12-05 | Hidden gem |
+| 45 | GHC3! #1 Ice Islands | dogestar_tm | Canyon | 5 | +5 | 4.2/5 | new | 2026-11-29 | Hidden gem |
+| 46 | GHC3! #15 Frosty Lagoon | dogestar_tm | Lagoon | 5 | +5 | 4.2/5 | new | 2026-12-16 | Hidden gem |
+| 47 | Goal Hunt - SPEEDMAPPING | krongtekk | Stadium | 19 | +1 | 4.2/5 | +0.00 | — | Hidden gem |
 
 **Creators / Authors with maps needing attention**
 

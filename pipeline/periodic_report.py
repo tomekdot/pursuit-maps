@@ -639,7 +639,7 @@ def uploaded_date(m):
     return text[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", text) else ""
 
 
-def map_attention(maps, prev_by_uid, now=None, limit=8):
+def map_attention(maps, prev_by_uid, now=None, limit=12):
     """Maps that need attention, classified with 5-Star data only.
 
     Reasons: low rating, falling rating, old and ignored / fresh / low votes,
@@ -956,7 +956,7 @@ def build_model(cadence, do_snapshot=True):
     model["change_baseline"] = baseline.get("timestamp", "?") if baseline else None
 
     attention_rows, attention_total, attention_authors = map_attention(
-        maps, prev_by_uid, dt)
+        maps, prev_by_uid, dt, limit=12)
     model["attention"] = attention_rows
     model["attention_total"] = attention_total
     model["attention_authors"] = attention_authors[:10]
@@ -1127,7 +1127,7 @@ def render_markdown(m):
              "(≥ 3.8 with 5–19 votes)._")
     if m["attention_total"] > len(m["attention"]):
         L.append(f"_Showing {len(m['attention'])} of {m['attention_total']} maps needing attention "
-                 "(up to 8 per reason)._" )
+                 "(up to 12 per reason)._" )
     L.append("")
     if m["attention"]:
         show_notes = any((row[10] or "").strip() for row in m["attention"])
@@ -1630,7 +1630,7 @@ def render_html(m):
                        'few votes (0–4), and hidden gems (≥ 3.8 with 5–19 votes).</p>')
     if m["attention_total"] > len(m["attention"]):
         attention_intro += (f'<p class="note">Showing {len(m["attention"])} of '
-                            f'{m["attention_total"]} maps needing attention (up to 8 per reason).</p>')
+                            f'{m["attention_total"]} maps needing attention (up to 12 per reason).</p>')
     if m["attention"]:
         show_notes = any((row[10] or "").strip() for row in m["attention"])
         if show_notes:
