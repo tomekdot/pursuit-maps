@@ -887,6 +887,7 @@ def build_model(cadence, do_snapshot=True):
         cadence_word, cadence_desc = "Weekly", "~weekly"
     date_str = dt.strftime("%Y-%m-%d")
     generated = dt.strftime("%Y-%m-%d %H:%M UTC")
+    full_moon_date = last_full_moon(dt).strftime("%Y-%m-%d")
 
     model = {
         "cadence": cadence,
@@ -894,16 +895,12 @@ def build_model(cadence, do_snapshot=True):
         "cadence_desc": cadence_desc,
         "date": date_str,
         "generated": generated,
+        "full_moon_date": full_moon_date,
         "phase": phase,
-        "kpis": [
-            ("Total maps tracked", f"{len(maps)}"),
-            ("Maps with a 5-Star rating", f"{len(rated)}"),
+        "yn_info": [
             ("Maps with a YES/NO rating", f"{len(rated_yn)}"),
             ("Total YES/NO votes cast", f"{total_yn_votes:,}"),
-            ("Total 5-Star votes cast", f"{total_star_votes:,}"),
-            ("Average 5-Star rating", f"{avg_star:.2f}/5"),
             ("Average YES/NO rating", f"{avg_yn:.2f}/5"),
-            ("Vote-history snapshots", f"{ns}"),
         ],
     }
 
@@ -935,6 +932,14 @@ def build_model(cadence, do_snapshot=True):
     model["attention"] = attention_rows
     model["attention_total"] = attention_total
     model["attention_authors"] = attention_authors[:10]
+    model["kpis"] = [
+        ("Total maps tracked", f"{len(maps)}"),
+        ("Maps with a 5-Star rating", f"{len(rated)}"),
+        ("Total 5-Star votes cast", f"{total_star_votes:,}"),
+        ("Average 5-Star rating", f"{avg_star:.2f}/5"),
+        ("Maps needing attention", f"{attention_total}"),
+        ("Vote-history snapshots", f"{ns}"),
+    ]
 
     model["least_played"] = [
         [str(i), m["name"], m.get("author", "") or "—", m.get("env", "") or "—",
@@ -1066,8 +1071,8 @@ def render_markdown(m):
     L = []
     L.append(f"# 🌙 {m['cadence_word']} Pursuit Maps Report — {m['date']}")
     L.append("")
-    L.append(f"_Generated {m['generated']} · Moon phase: **{m['phase']}** · "
-             f"Reports every 4 moon phases ({m['cadence_desc']})_")
+    L.append(f"_Generated {m['generated']} · Full moon date: {m['full_moon_date']} · "
+             f"Moon phase: **{m['phase']}** · Reports every 4 moon phases ({m['cadence_desc']})_")
     L.append("")
 
     L.append("## 📊 Snapshot")
@@ -1205,6 +1210,12 @@ def render_markdown(m):
     else:
         L.append(nm["text"])
         L.append("")
+
+    L.append("## ✅ YES/NO Ratings (informational)")
+    L.append("")
+    for label, value in m["yn_info"]:
+        L.append(f"- {label}: **{value}**")
+    L.append("")
 
     L.append("## ✅ Community Favourites (YES/NO, informational, min. " + str(MIN_VOTES) + " votes)")
     L.append("")
@@ -1536,7 +1547,7 @@ def render_html(m):
   <div>
     <p class="eyebrow">{svg_icon('moon', 16)}<span>{esc(m['cadence_word'])} report · Moon phase: {esc(m['phase'])}</span></p>
     <h1>Pursuit Maps Report</h1>
-    <p class="meta">Generated {esc(m['generated'])} · Reports every 4 moon phases ({esc(m['cadence_desc'])})</p>
+    <p class="meta">Generated {esc(m['generated'])} · Full moon date: {esc(m['full_moon_date'])} · Reports every 4 moon phases ({esc(m['cadence_desc'])})</p>
   </div>
   <button class="btn-primary" type="button" onclick="window.print()">{svg_icon('printer', 17)}<span>Save as PDF</span></button>
 </header>""")
@@ -1646,6 +1657,10 @@ def render_html(m):
     else:
         new_body = f'<p class="note">{esc(plain_md(nm["text"]))}</p>'
     parts.append(section("New Since Last Report", "sparkles", new_body))
+
+    parts.append(section(
+        "YES/NO Ratings (informational)", "check",
+        html_table(["Metric", "Value"], m["yn_info"], widths=(60, 40))))
 
     if m["favourites"]:
         fav_body = html_table(["#", "Map", "YN Rating", "YN Votes"], m["favourites"], numeric=(0, 2, 3),

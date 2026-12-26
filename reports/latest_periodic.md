@@ -1,16 +1,14 @@
 # 🌙 Full Moon Pursuit Maps Report — 2026-12-26
 
-_Generated 2026-12-26 17:21 UTC · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
+_Generated 2026-12-26 17:39 UTC · Full moon date: 2026-12-24 · Moon phase: **Full Moon** · Reports every 4 moon phases (every full moon)_
 
 ## 📊 Snapshot
 
 - Total maps tracked: **361**
 - Maps with a 5-Star rating: **317**
-- Maps with a YES/NO rating: **52**
-- Total YES/NO votes cast: **13,524**
 - Total 5-Star votes cast: **35,183**
 - Average 5-Star rating: **3.68/5**
-- Average YES/NO rating: **3.01/5**
+- Maps needing attention: **117**
 - Vote-history snapshots: **90**
 
 ## 🛠️ Maps That Need Attention
@@ -243,6 +241,12 @@ _Only maps with a 5-Star rating in both snapshots and at least 10 5-Star votes a
 | 7 | PC-23 Sparkster's La- wait, I didn't | sparkster | Lagoon | 2026-12-23 | 3 | +3 | new | 4.0/5 | Too few votes |
 | 8 | PC-24 The end of a Christmas Journey | sparkster | Stadium | 2026-12-24 | 3 | +3 | new | 3.7/5 | Too few votes |
 | 9 | [GHC3!] #20 Underground | faithyfast | Canyon | 2026-12-20 | 6 | +6 | new | 3.7/5 | Good, needs plays |
+
+## ✅ YES/NO Ratings (informational)
+
+- Maps with a YES/NO rating: **52**
+- Total YES/NO votes cast: **13,524**
+- Average YES/NO rating: **3.01/5**
 
 ## ✅ Community Favourites (YES/NO, informational, min. 20 votes)
 
