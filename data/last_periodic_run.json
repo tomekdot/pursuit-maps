@@ -1,7 +1,30 @@
 {
-  "ts": 1798311230.561091,
-  "date": "2026-12-26",
-  "cadence": "full-moon",
+  "ts": 1798378710.514777,
+  "date": "2026-12-27",
+  "cadence": "year",
   "phase": "Full Moon",
-  "full_moon_date": "2026-12-24"
+  "period": "2026",
+  "runs": {
+    "full-moon": {
+      "ts": 1798378597.955239,
+      "date": "2026-12-27",
+      "cadence": "full-moon",
+      "phase": "Full Moon",
+      "full_moon_date": "2026-12-24"
+    },
+    "season": {
+      "ts": 1798378699.619966,
+      "date": "2026-12-27",
+      "cadence": "season",
+      "phase": "Full Moon",
+      "period": "2026-winter"
+    },
+    "year": {
+      "ts": 1798378710.514777,
+      "date": "2026-12-27",
+      "cadence": "year",
+      "phase": "Full Moon",
+      "period": "2026"
+    }
+  }
 }

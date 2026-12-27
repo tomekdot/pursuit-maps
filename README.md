@@ -111,12 +111,16 @@ python3 pipeline/pipeline.py --action repair-notes --apply  # Clear stray vote c
 python3 pipeline/periodic_report.py --cadence weekly  # Generate weekly digest (MD + HTML)
 python3 pipeline/periodic_report.py --cadence full-moon --auto  # Generate once per full moon (~72 h CI window)
 python3 pipeline/periodic_report.py --cadence full-moon --force --no-snapshot --pdf  # Local full-moon preview
+python3 pipeline/periodic_report.py --cadence season --force --no-snapshot --pdf    # Spring/summer/autumn/winter report
+python3 pipeline/periodic_report.py --cadence year --force --no-snapshot --pdf      # Yearly recap (current year, or last year in January)
 python3 pipeline/periodic_report.py --auto            # Generate only if due (used in CI)
 python3 pipeline/periodic_report.py --cadence weekly --pdf  # Also export PDF via headless browser
 python3 pipeline/periodic_report.py --cadence monthly --pdf # Monthly report + PDF
 ```
 
-Open `reports/latest_periodic.html` for the styled dashboard-style report with charts, or use its **Save as PDF** button. The report starts with **Maps That Need Attention** (5-Star only: low rating, falling rating, few votes, hidden gems, with author summary, uploaded date, and Notes/Feedback), followed by rankings, rarely played maps, rating trends, and new maps. The periodic GitHub Actions workflow checks daily and generates on the full moon date (or up to ~2 days later if CI is delayed), writes `data/full_moon_history.json` for untruncated full-moon snapshots, and exports the PDF automatically. A failed PDF export now returns a non-zero exit status and removes the stale PDF.
+Seasonal and yearly editions use the same magazine engine with a matching accent theme (spring emerald, summer amber, autumn terracotta, winter ice-blue, yearly gold). They are written to `reports/seasonal/{year}-{spring|summer|autumn|winter}.{md,html,pdf}` and `reports/yearly/{year}.{md,html,pdf}`, with `reports/latest_seasonal.*` and `reports/latest_yearly.*` pointing at the newest edition. Season/year baselines use the start of the season or year when history reaches it; otherwise the oldest available snapshot is used and labelled in the report. Full-moon, seasonal and yearly snapshots are kept in untruncated history files (`data/full_moon_history.json`, `data/period_history.json`).
+
+Open `reports/latest_periodic.html` for the styled dashboard-style report with charts, or use its **Save as PDF** button. The report starts with **Maps That Need Attention** (5-Star only: low rating, falling rating, few votes, hidden gems, with author summary, uploaded date, and Notes/Feedback), followed by rankings, rarely played maps, rating trends, and new maps. The periodic GitHub Actions workflow checks daily and generates on the full moon date (or up to ~2 days later if CI is delayed) and on the first run of each new season (plus the yearly recap in December/January). It writes untruncated full-moon and season/year snapshots and exports PDFs automatically. A failed PDF export now returns a non-zero exit status and removes the stale PDF.
 
 ## Sheet Schema & Data Integrity
 
