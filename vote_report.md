@@ -1,29 +1,14 @@
-# Vote Report - 2026-12-26 11:22 UTC
+# Vote Report - 2026-12-27 11:36 UTC
 
-Generated: 2026-12-26 11:22 UTC | Previous: 2026-12-25 11:52 UTC
+Generated: 2026-12-27 11:36 UTC | Previous: 2026-12-26 11:22 UTC
 
 ## Summary
 
 - Total maps: 316
-- Maps with rating changes: 5
-- Ratings risen: 4
-- Ratings fallen: 1
+- Maps with rating changes: 0
+- Ratings risen: 0
+- Ratings fallen: 0
 - New maps: 0
-
-## Ratings Risen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | PC-22 Sumo with Trains | N/A | N/A | N/A | 4.0/5 |
-| 2 | PC-23 Sparkster&#039;s La- wait, I didn&#039;t ask | N/A | N/A | N/A | 4.0/5 |
-| 3 | PC-24 The end of a Christmas Journey | N/A | N/A | N/A | 3.7/5 |
-| 4 | PC-03-Peek-A-Boo | N/A | N/A | 4.0/5 | 4.3/5 |
-
-## Ratings Fallen
-
-| # | Map | YN before | YN after | Stars before | Stars after |
-|---|-----|-----------|----------|--------------|-------------|
-| 1 | GHC3! #24 Bugslidin! | N/A | N/A | 3.5/5 | 3.0/5 |
 
 ## Top 10 by 5-Star Rating
 
