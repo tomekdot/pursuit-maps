@@ -212,6 +212,8 @@ function doPost(e) {
     result = updateVotes(payload);
   } else if (action === 'mx_links') {
     result = updateMxLinks(payload);
+  } else if (action === 'mx_metadata') {
+    result = fillMxMetadata(payload);
   } else if (action === 'setup') {
     result = addHeaders();
   } else if (action === 'sort' || action === 'renumber') {
@@ -230,6 +232,79 @@ function doPost(e) {
 
   return ContentService.createTextOutput(JSON.stringify(result))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Fill only empty author and upload cells for matching UIDs.
+ * The client supplies metadata obtained from an exact MX UID lookup.
+ */
+function fillMxMetadata(payload) {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getSheet(ss);
+  if (!sheet || sheet.getSheetId() != SHEET_GID) {
+    return { status: 'error', errors: ['Target sheet not found'] };
+  }
+  var columns = getColumnMap(sheet);
+  var required = ['uid', 'author', 'uploaded'];
+  var headers = sheet.getRange(1, 1, 1, columns.totalCols).getValues()[0];
+  for (var k = 0; k < required.length; k++) {
+    var count = 0;
+    for (var c = 0; c < headers.length; c++) {
+      if (HEADER_ALIASES[normaliseHeader(headers[c])] === required[k]) count++;
+    }
+    if (count !== 1) return { status: 'error', errors: ['Invalid header: ' + required[k]] };
+  }
+  var updates = payload.updates || {};
+  var lastRow = sheet.getLastRow();
+  var filled = 0;
+  var errors = [];
+  if (lastRow < 2) return { status: 'ok', filled: 0, errors: [] };
+  var uids = sheet.getRange(2, columns.uid, lastRow - 1, 1).getValues();
+  for (var i = 0; i < uids.length; i++) {
+    var uid = String(uids[i][0] || '').trim();
+    if (!uid || !Object.prototype.hasOwnProperty.call(updates, uid)) continue;
+    var fields = updates[uid] || {};
+    for (var f = 0; f < 2; f++) {
+      var field = f === 0 ? 'author' : 'uploaded';
+      if (!Object.prototype.hasOwnProperty.call(fields, field)) continue;
+      var value = fields[field];
+      var serial;
+      if (field === 'author') {
+        if (typeof value !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(value)) {
+          errors.push('Invalid author for ' + uid);
+          continue;
+        }
+      } else {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) {
+          errors.push('Invalid upload date for ' + uid);
+          continue;
+        }
+        var iso = value.replace(' ', 'T');
+        var ms = Date.parse(iso + 'Z');
+        if (!isFinite(ms) || new Date(ms).toISOString().slice(0, 19) !== iso) {
+          errors.push('Invalid upload date for ' + uid);
+          continue;
+        }
+        serial = ms / 86400000 + 25569;
+      }
+      try {
+        var row = i + 2;
+        // Recheck identity and the destination immediately before writing.
+        if (String(sheet.getRange(row, columns.uid).getValue() || '').trim() !== uid) continue;
+        var cell = sheet.getRange(row, columns[field]);
+        if (cell.getValue() !== '' || cell.getFormulas()[0][0]) continue;
+        if (field === 'uploaded') {
+          cell.setNumberFormat('yyyy-mm-dd hh:mm:ss').setValue(serial);
+        } else {
+          cell.setValue(value);
+        }
+        filled++;
+      } catch (e) {
+        errors.push('Failed R' + (i + 2) + ' ' + field + ': ' + e.message);
+      }
+    }
+  }
+  return { status: 'ok', filled: filled, errors: errors };
 }
 
 /**

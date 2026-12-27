@@ -36,6 +36,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -107,7 +108,7 @@ def clean(v):
     return "" if v is None else str(v).strip()
 
 
-def http_get(url, timeout=30, retries=2):
+def http_get(url, timeout=30, retries=2, raise_errors=False):
     for attempt in range(retries + 1):
         try:
             req = urllib.request.Request(url, headers={
@@ -116,8 +117,12 @@ def http_get(url, timeout=30, retries=2):
             resp = urllib.request.urlopen(req, timeout=timeout)
             return resp.read().decode("utf-8")
         except Exception as e:
+            if raise_errors and isinstance(e, urllib.error.HTTPError) and e.code == 404:
+                return None
             if attempt < retries:
                 time.sleep(1)
+            elif raise_errors:
+                raise RuntimeError(f"Request failed: {e}") from e
     return None
 
 
@@ -148,11 +153,19 @@ def gas_post(payload):
 
 def fetch_feedback():
     """Fetch 249 maps from ManiaPlanet Feedback with separate YN + 5-Star ratings."""
-    html = http_get(FEEDBACK_URL)
-    if not html:
+    page = http_get(FEEDBACK_URL)
+    if not page:
         log("ERROR: Cannot fetch feedback page")
         return None
+    maps = parse_feedback(page)
+    DATA_DIR.mkdir(exist_ok=True)
+    with open(FEEDBACK_CACHE, "w", encoding="utf-8") as f:
+        json.dump(maps, f, ensure_ascii=False, indent=2)
+    return maps
 
+
+def parse_feedback(html):
+    """Parse a Feedback page without modifying the local cache."""
     img_splits = re.split(
         r'(?=<img[^>]*src="[^"]*files-v4\.live\.maniaplanet\.com/maps/)', html
     )
@@ -199,10 +212,6 @@ def fetch_feedback():
             "stars_avg": stars_avg, "stars_total": stars_total,
         })
 
-    # Cache to disk
-    DATA_DIR.mkdir(exist_ok=True)
-    with open(FEEDBACK_CACHE, "w") as f:
-        json.dump(maps, f, ensure_ascii=False, indent=2)
     return maps
 
 
@@ -272,6 +281,67 @@ def fetch_sheet():
     return maps
 
 
+def plan_mx_metadata(rows, columns, lookup=None):
+    """Plan missing author/upload cells using exact UIDs only.
+
+    Existing values on duplicate UID rows are reused only when unambiguous.
+    No name match is ever treated as evidence of map identity.
+    """
+    lookup = lookup or fetch_mx
+    records = []
+    known = {}
+    for values in rows:
+        uid = _cell_text(values, columns["uid"])
+        if not uid:
+            continue
+        record = {"uid": uid}
+        for field in ("author", "uploaded"):
+            record[field] = _cell_text(values, columns[field])
+            if record[field]:
+                known.setdefault((uid, field), set()).add(record[field])
+        records.append(record)
+
+    updates = {}
+    unresolved = []
+    fetched = {}
+    for record in records:
+        uid = record["uid"]
+        missing = [field for field in ("author", "uploaded") if not record[field]]
+        if not missing:
+            continue
+        fill = {}
+        for field in missing:
+            candidates = known.get((uid, field), set())
+            if len(candidates) == 1:
+                fill[field] = next(iter(candidates))
+        if any(field not in fill for field in missing):
+            if uid not in fetched:
+                fetched[uid] = lookup(uid)
+                time.sleep(0.15)
+            info = fetched[uid]
+            if info.get("TrackUID") == uid:
+                author = clean(info.get("AuthorLogin"))
+                uploaded = normalise_mx_datetime(info.get("UploadedAt"))
+                if author and "author" in missing and "author" not in fill:
+                    fill["author"] = author
+                if uploaded and "uploaded" in missing and "uploaded" not in fill:
+                    fill["uploaded"] = uploaded
+        # Reject malformed values even when copied from another sheet row.
+        if "author" in fill and not re.fullmatch(r"[A-Za-z0-9_.-]+", fill["author"]):
+            del fill["author"]
+        if "uploaded" in fill:
+            date = normalise_mx_datetime(fill["uploaded"])
+            if date:
+                fill["uploaded"] = date
+            else:
+                del fill["uploaded"]
+        if fill:
+            updates.setdefault(uid, {}).update(fill)
+        if any(field not in fill for field in missing):
+            unresolved.append(uid)
+    return updates, sorted(set(unresolved))
+
+
 def _sheet_vote_rows(labels, rows):
     """Yield (sheet_row, vote_values, notes_value) for every data row."""
     columns = resolve_columns(labels)
@@ -288,18 +358,61 @@ def _sheet_vote_rows(labels, rows):
 # ── Fetch: ManiaExchange ────────────────────────────────────────────────────
 
 def fetch_mx(uid):
-    """Fetch map data from ManiaExchange API."""
-    url = f"{MX_API}/{uid}"
-    raw = http_get(url, timeout=15, retries=1)
-    if not raw:
+    """Fetch metadata only when MX confirms the exact, case-sensitive UID."""
+    uid = clean(uid)
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", uid):
         return {}
+    # The legacy endpoint returns the full AuthorLogin and environment fields.
+    raw = http_get(f"{MX_SITE}/api/maps/get_map_info/uid/{uid}", timeout=15, retries=1, raise_errors=True)
     try:
-        data = json.loads(raw)
-        if isinstance(data, dict) and "TrackID" in data:
+        data = json.loads(raw) if raw else {}
+        if isinstance(data, dict) and data.get("TrackID") and data.get("TrackUID") == uid:
             return data
-    except json.JSONDecodeError:
+    except (TypeError, json.JSONDecodeError):
         pass
+    # Some maps are only returned by the current search endpoint.
+    params = urllib.parse.urlencode({"uid": uid, "fields": "MapId,MapUid"})
+    raw = http_get(f"{MX_SEARCH_API}?{params}", timeout=15, retries=1, raise_errors=True)
+    try:
+        data = json.loads(raw) if raw else None
+        if not isinstance(data, dict) or not isinstance(data.get("Results"), list):
+            raise RuntimeError("Invalid MX UID search response")
+        results = data.get("Results", []) if isinstance(data, dict) else []
+        for item in results:
+            if not isinstance(item, dict) or item.get("MapUid") != uid:
+                continue
+            map_id = clean(item.get("MapId"))
+            if not map_id.isdigit():
+                continue
+            raw_info = http_get(f"{MX_API}/{map_id}", timeout=15, retries=1, raise_errors=True)
+            info = json.loads(raw_info) if raw_info else {}
+            if isinstance(info, dict) and info.get("TrackUID") == uid and str(info.get("TrackID")) == map_id:
+                return info
+    except (TypeError, json.JSONDecodeError) as e:
+        raise RuntimeError("Invalid MX UID search response") from e
     return {}
+
+
+def normalise_mx_datetime(value):
+    """Return a valid UTC timestamp at second precision, or an empty string."""
+    text = clean(value)
+    # Google Visualization represents dates with a zero-based month.
+    gviz = re.fullmatch(r"Date\((\d{4}),(\d{1,2}),(\d{1,2}),(\d{1,2}),(\d{1,2}),(\d{1,2})\)", text)
+    if gviz:
+        year, month, day, hour, minute, second = map(int, gviz.groups())
+        try:
+            return datetime(year, month + 1, day, hour, minute, second).strftime("%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return ""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?", text):
+        return ""
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt.strftime("%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return ""
 
 
 def enrich_with_mx(maps):
@@ -364,13 +477,15 @@ def search_mx_by_name(name):
                    "IsListed,IsPublic,Uploader.Name"),
         "name": html.unescape(clean(name)),
     })
-    raw = http_get(f"{MX_SEARCH_API}?{params}", timeout=20, retries=1)
+    raw = http_get(f"{MX_SEARCH_API}?{params}", timeout=20, retries=1, raise_errors=True)
     if not raw:
-        return []
+        raise RuntimeError("MX name search unavailable")
     try:
         data = json.loads(raw)
-    except json.JSONDecodeError:
-        return []
+    except json.JSONDecodeError as e:
+        raise RuntimeError("Invalid MX name search response") from e
+    if not isinstance(data, dict) or not isinstance(data.get("Results"), list):
+        raise RuntimeError("Invalid MX name search response")
     return [
         item for item in data.get("Results", [])
         if normalise_map_name(item.get("Name")) == wanted
@@ -393,8 +508,12 @@ def resolve_mx_link(uid, name):
             "url": f"{MX_SITE}/mapshow/{map_id}",
             "status": mx_visibility(info),
             "source": "uid",
+            "verified_uid": uid,
         }
-    for result in search_mx_by_name(name):
+    results = search_mx_by_name(name)
+    # Prefer an exact UID even when an earlier result has the same name.
+    results = sorted(results, key=lambda item: item.get("MapUid") != uid)
+    for result in results:
         map_id = result.get("MapId")
         if not map_id:
             continue
@@ -412,9 +531,10 @@ def resolve_mx_link(uid, name):
             source = "name search"
         return {
             "map_id": map_id,
-            "url": f"{MX_SITE}/mapshow/{map_id}",
+            "url": f"{MX_SITE}/mapshow/{map_id}" if same_uid else "",
             "status": status,
             "source": source,
+            "verified_uid": uid if same_uid else "",
         }
     return {"map_id": "", "url": "", "status": "not found", "source": ""}
 
@@ -570,7 +690,7 @@ def action_mx_links():
             continue
         name = _cell_text(values, columns["name"])
         info = cache.get(uid)
-        if info and info.get("map_id"):
+        if info and info.get("map_id") and info.get("verified_uid") == uid:
             cached += 1
         else:
             info = resolve_mx_link(uid, name)
@@ -600,141 +720,138 @@ def action_mx_links():
     return result.get("status") == "ok"
 
 
+def write_mx_metadata_audit(rows, columns, unresolved):
+    """Report unconfirmed UIDs and same-name candidates without changing the sheet."""
+    unresolved = set(unresolved)
+    lines = [
+        "# ManiaExchange metadata audit", "",
+        "UIDs are case-sensitive. Same-name candidates may be different maps.",
+        "An empty result can also indicate an unavailable API. Retry before concluding a map is absent.",
+        "", "| Sheet row | Map | Feedback UID | Finding | Name candidates |",
+        "|---:|---|---|---|---|",
+    ]
+    searched = {}
+    feedback_names = {}
+    if FEEDBACK_CACHE.exists():
+        try:
+            with open(FEEDBACK_CACHE, encoding="utf-8") as f:
+                feedback = json.load(f)
+            for item in feedback:
+                if isinstance(item, dict) and item.get("uid") and item.get("name"):
+                    feedback_names.setdefault(normalise_map_name(item["name"]), set()).add(item["uid"])
+        except (OSError, ValueError, TypeError):
+            log("WARNING: Cannot read feedback cache for UID comparison")
+    feedback_warnings = []
+    def cell(value):
+        return html.unescape(clean(value)).replace("|", "\\|").replace("\n", " ").replace("\r", " ")
+    for row_number, values in enumerate(rows, start=2):
+        uid = _cell_text(values, columns["uid"])
+        if not uid:
+            continue
+        name = _cell_text(values, columns["name"])
+        feedback_uids = feedback_names.get(normalise_map_name(name), set())
+        if feedback_uids and uid not in feedback_uids:
+            feedback_warnings.append(
+                f"| {row_number} | {cell(name)} | `{cell(uid)}` | "
+                f"{', '.join('`' + cell(v) + '`' for v in sorted(feedback_uids))} |"
+            )
+        status = _cell_text(values, columns["mx_status"]) if "mx_status" in columns else ""
+        if uid not in unresolved and status not in ("name match", "not found"):
+            continue
+        if name not in searched:
+            searched[name] = search_mx_by_name(name)
+            time.sleep(0.15)
+        candidates = []
+        for item in searched[name]:
+            map_id = clean(item.get("MapId"))
+            candidate_uid = clean(item.get("MapUid"))
+            if not map_id.isdigit():
+                continue
+            label = "same UID" if candidate_uid == uid else "different UID" if candidate_uid else "UID unavailable"
+            candidates.append(f"[{map_id}]({MX_SITE}/mapshow/{map_id}) {cell(candidate_uid)} ({label})")
+        finding = "Metadata incomplete" if uid in unresolved else "Existing MX status: " + status
+        lines.append(f"| {row_number} | {cell(name)} | `{cell(uid)}` | {cell(finding)} | "
+                     f"{'<br>'.join(candidates) or 'No exact name result returned'} |")
+    lines.extend(["", "## Feedback name and UID discrepancies", "",
+                  "Compared with the local feedback snapshot. A shared name alone does not establish identity.",
+                  "", "| Sheet row | Map | Sheet UID | Feedback UID candidates |",
+                  "|---:|---|---|---|"])
+    lines.extend(feedback_warnings or ["| — | No discrepancies found in the snapshot | — | — |"])
+    path = BASE_DIR / "reports" / "mx_metadata_audit.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    log(f"Audit saved to {path}")
+
+
+def action_mx_metadata(apply=False):
+    """Preview or fill missing author and upload timestamps for verified UIDs."""
+    log("=== MX METADATA ===")
+    labels, rows = fetch_sheet_table()
+    if rows is None:
+        log("ERROR: Cannot fetch sheet data")
+        return False
+    try:
+        columns = resolve_columns(labels, strict=True)
+    except ColumnLayoutError as e:
+        log(f"ERROR: {e}")
+        return False
+    updates, unresolved = plan_mx_metadata(rows, columns)
+    write_mx_metadata_audit(rows, columns, unresolved)
+    log(f"Verified UIDs with proposed fills: {len(updates)}")
+    log(f"UIDs still missing data: {len(unresolved)}")
+    for uid in unresolved:
+        log(f"Unresolved: {uid}")
+    for uid, fields in updates.items():
+        log(f"{uid}: {json.dumps(fields, ensure_ascii=False)}")
+    if not apply or not updates:
+        log("Preview only" if not apply else "Nothing to write")
+        return True
+    items = list(updates.items())
+    for start in range(0, len(items), 50):
+        try:
+            result = gas_post({"action": "mx_metadata", "updates": dict(items[start:start + 50])})
+        except Exception as e:
+            log(f"GAS error: {e}")
+            return False
+        if result.get("status") != "ok" or result.get("errors"):
+            log(f"GAS error: {json.dumps(result, ensure_ascii=False)}")
+            return False
+        log(f"Cells filled: {result.get('filled', 0)}")
+    return True
+
+
 # ── Action: report ──────────────────────────────────────────────────────────
 
 def action_report():
-    """Compare current votes with previous snapshot, generate report."""
+    """Generate vote_report.md, SVG charts and reports/vote_history.html."""
     log("=== VOTE REPORT ===")
+    try:
+        from vote_report import generate_vote_report
+    except ImportError:
+        from pipeline.vote_report import generate_vote_report
 
-    # Fetch current votes
+    # Keep the existing snapshot behaviour: append the feedback cache state
+    # (deduplicated by UID) when it changed.  The report itself uses the sheet
+    # rows (tracked count + author/env metadata), falling back to the cache.
+    snapshot_maps = None
     if FEEDBACK_CACHE.exists():
-        with open(FEEDBACK_CACHE) as f:
-            current = json.load(f)
-    else:
-        current = fetch_feedback()
-    if not current:
+        try:
+            with open(FEEDBACK_CACHE, encoding="utf-8") as f:
+                cached = json.load(f)
+            if isinstance(cached, list):
+                snapshot_maps = cached
+        except (OSError, json.JSONDecodeError):
+            snapshot_maps = None
+
+    model = generate_vote_report(append_snapshot=True, snapshot_maps=snapshot_maps)
+    if model is None:
         return False
-
-    log(f"Current maps: {len(current)}")
-
-    now = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-
-    # Load history
-    history = {}
-    last_time = "N/A (first run)"
-    if HISTORY_PATH.exists():
-        with open(HISTORY_PATH) as f:
-            history = json.load(f)
-        if history.get("snapshots"):
-            last = history["snapshots"][-1]
-            last_data = {m["uid"]: m for m in last.get("maps", [])}
-            last_time = last.get("timestamp", "unknown")
-        else:
-            last_data = {}
-    else:
-        last_data = {}
-
-    # Compare
-    risen, fallen, new_maps = [], [], []
-    for m in current:
-        uid = m["uid"]
-        if uid in last_data:
-            prev = last_data[uid]
-            d_yn = m.get("yn_rating", 0) - prev.get("yn_rating", 0)
-            d_st = m.get("stars_avg", 0) - prev.get("stars_avg", 0)
-            total_d = d_yn + d_st
-            entry = {
-                "name": m["name"],
-                "prev_yn": prev.get("yn_rating", 0),
-                "curr_yn": m.get("yn_rating", 0),
-                "d_yn": d_yn,
-                "prev_st": prev.get("stars_avg", 0),
-                "curr_st": m.get("stars_avg", 0),
-                "d_st": d_st,
-            }
-            if abs(d_yn) >= 0.1 or abs(d_st) >= 0.1:
-                (risen if total_d > 0 else fallen).append(entry)
-        else:
-            new_maps.append(m)
-
-    risen.sort(key=lambda x: -(x["d_yn"] + x["d_st"]))
-    fallen.sort(key=lambda x: (x["d_yn"] + x["d_st"]))
-
-    # Build report
-    lines = [
-        f"# Vote Report - {now}",
-        "",
-        f"Generated: {now} | Previous: {last_time}",
-        "",
-        "## Summary",
-        "",
-        f"- Total maps: {len(current)}",
-        f"- Maps with rating changes: {len(risen) + len(fallen)}",
-        f"- Ratings risen: {len(risen)}",
-        f"- Ratings fallen: {len(fallen)}",
-        f"- New maps: {len(new_maps)}",
-        "",
-    ]
-
-    def fmt_rating(val):
-        return f"{val:.1f}/5" if val else "N/A"
-
-    if risen:
-        lines.append("## Ratings Risen")
-        lines.append("")
-        lines.append("| # | Map | YN before | YN after | Stars before | Stars after |")
-        lines.append("|---|-----|-----------|----------|--------------|-------------|")
-        for i, r in enumerate(risen[:30], 1):
-            lines.append(
-                f"| {i} | {r['name'][:50]} | {fmt_rating(r['prev_yn'])} | "
-                f"{fmt_rating(r['curr_yn'])} | {fmt_rating(r['prev_st'])} | "
-                f"{fmt_rating(r['curr_st'])} |"
-            )
-        lines.append("")
-
-    if fallen:
-        lines.append("## Ratings Fallen")
-        lines.append("")
-        lines.append("| # | Map | YN before | YN after | Stars before | Stars after |")
-        lines.append("|---|-----|-----------|----------|--------------|-------------|")
-        for i, r in enumerate(fallen[:30], 1):
-            lines.append(
-                f"| {i} | {r['name'][:50]} | {fmt_rating(r['prev_yn'])} | "
-                f"{fmt_rating(r['curr_yn'])} | {fmt_rating(r['prev_st'])} | "
-                f"{fmt_rating(r['curr_st'])} |"
-            )
-        lines.append("")
-
-    # Top 10
-    sorted_stars = sorted(current, key=lambda x: x.get("stars_avg", 0), reverse=True)
-    lines.append("## Top 10 by 5-Star Rating")
-    lines.append("")
-    lines.append("| # | Map | 5-Star Avg | Total Votes | YN Rating |")
-    lines.append("|---|-----|------------|-------------|-----------|")
-    for i, m in enumerate(sorted_stars[:10], 1):
-        lines.append(
-            f"| {i} | {m['name'][:50]} | {fmt_rating(m.get('stars_avg', 0))} | "
-            f"{int(m.get('stars_total', 0))} | {fmt_rating(m.get('yn_rating', 0))} |"
-        )
-    lines.append("")
-
-    report = "\n".join(lines)
-    BASE_DIR = Path(__file__).parent.parent.resolve()
-    with open(BASE_DIR / "vote_report.md", "w") as f:
-        f.write(report)
-
-    # Save snapshot
-    history.setdefault("snapshots", []).append({
-        "timestamp": now,
-        "maps": current,
-    })
-    if len(history["snapshots"]) > 90:
-        history["snapshots"] = history["snapshots"][-90:]
-    DATA_DIR.mkdir(exist_ok=True)
-    with open(HISTORY_PATH, "w") as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
-
-    log(f"Report saved ({len(risen)} risen, {len(fallen)} fallen)")
+    log(
+        f"Report saved: {model['tracked']} tracked, {model['rated']} rated, "
+        f"{model['counts']['rising']} rising, {model['counts']['falling']} falling, "
+        f"{model['counts']['anomaly']} anomaly"
+    )
     return True
 
 
@@ -932,14 +1049,14 @@ def main():
         choices=[
             "sync", "votes", "report", "validate", "missing", "all",
             "check-columns", "check-notes", "repair", "repair-notes",
-            "mx-links",
+            "mx-links", "mx-metadata",
         ],
         default="all",
     )
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="actually write during repair / repair-notes (default is a dry run)",
+        help="write during repair, repair-notes or mx-metadata (default is a preview)",
     )
     args = parser.parse_args()
 
@@ -969,6 +1086,8 @@ def main():
         ok = action_repair(apply=args.apply, notes_only=True) and ok
     if args.action == "mx-links":
         ok = action_mx_links() and ok
+    if args.action == "mx-metadata":
+        ok = action_mx_metadata(apply=args.apply) and ok
 
     if ok:
         print("\nDone!")

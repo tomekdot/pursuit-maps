@@ -379,30 +379,69 @@ def http_get(url, timeout=30, retries=2):
     return None
 
 
-def _parse_rating(value):
-    if isinstance(value, bool):
-        return 0.0
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        m = re.match(r"^\s*(\d{1,2}(?:\.\d+)?)\s*/\s*5\s*$", value)
-        if m:
-            return float(m.group(1))
-        try:
-            return float(value.strip())
-        except ValueError:
-            return 0.0
-    return 0.0
-
-
-def _parse_count(value):
-    if isinstance(value, bool):
-        return 0
-    if isinstance(value, (int, float)):
-        return int(value)
-    if isinstance(value, str) and re.fullmatch(r"\s*\d+(?:\.0+)?\s*", value):
-        return int(float(value))
+def _invalid_vote(value, field, strict):
+    message = f"Invalid {field}: {value!r}"
+    if strict:
+        raise ValueError(message)
+    print(f"WARNING: {message}", file=sys.stderr)
     return 0
+
+
+def _parse_rating(value, field="rating", strict=False):
+    if value is None or value == "":
+        return 0.0
+    if isinstance(value, bool):
+        return _invalid_vote(value, field, strict)
+    text = str(value).strip().replace(",", ".")
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)(?:\s*/\s*5)?", text)
+    if match:
+        number = float(match.group(1))
+        if math.isfinite(number) and 0 <= number <= 5:
+            return number
+    return _invalid_vote(value, field, strict)
+
+
+def _parse_count(value, field="count", strict=False):
+    if value is None or value == "":
+        return 0
+    if isinstance(value, bool):
+        return _invalid_vote(value, field, strict)
+    text = str(value).strip()
+    if re.fullmatch(r"\d+(?:\.0+)?", text):
+        try:
+            return int(text.split(".")[0])
+        except ValueError:
+            pass
+    return _invalid_vote(value, field, strict)
+
+
+def index_maps_by_uid(maps, context="snapshot", valid_only=False):
+    """Exclude every occurrence of ambiguous UIDs from comparisons."""
+    indexed, duplicates = {}, set()
+    for m in maps:
+        uid = m.get("uid")
+        if not uid:
+            continue
+        if uid in indexed:
+            duplicates.add(uid)
+        else:
+            indexed[uid] = m
+    for uid in sorted(duplicates):
+        indexed.pop(uid, None)
+        print(f"WARNING: duplicate UID {uid!r} in {context}; excluded from comparisons",
+              file=sys.stderr)
+    if valid_only:
+        indexed = {uid: m for uid, m in indexed.items()
+                   if not m.get("_incomplete_votes") and not incomplete_star_state(m)}
+    return indexed
+
+
+def incomplete_star_state(m):
+    """A positive rating without votes cannot support a vote comparison."""
+    try:
+        return float(m.get("stars_avg") or 0) > 0 and float(m.get("stars_total") or 0) <= 0
+    except (TypeError, ValueError):
+        return True
 
 
 def fetch_sheet_maps():
@@ -453,10 +492,11 @@ def fetch_sheet_maps():
             uid = gc(cells, colmap["uid"])
             if not uid:
                 continue
-            yn_rating = _parse_rating(gc(cells, colmap["yn_rating"]))
-            yn_votes = _parse_count(gc(cells, colmap["yn_votes"]))
-            stars_avg = _parse_rating(gc(cells, colmap["stars_avg"]))
-            stars_total = _parse_count(gc(cells, colmap["stars_total"]))
+            label = f"row {row_number} (UID {str(uid).strip()})"
+            yn_rating = _parse_rating(gc(cells, colmap["yn_rating"]), f"{label} YN Rating")
+            yn_votes = _parse_count(gc(cells, colmap["yn_votes"]), f"{label} YN Votes")
+            stars_avg = _parse_rating(gc(cells, colmap["stars_avg"]), f"{label} 5-Star Avg")
+            stars_total = _parse_count(gc(cells, colmap["stars_total"]), f"{label} 5-Star Total")
             notes = clean_text(gc(cells, colmap["notes"])) or ""
         else:
             uid = gc(cells, 5)
@@ -511,6 +551,10 @@ def fetch_sheet_maps():
             "yn_votes": yn_votes,
             "stars_avg": stars_avg,
             "stars_total": stars_total,
+            "_incomplete_votes": (
+                colmap is not None and stars_avg > 0
+                and gc(cells, colmap["stars_total"]) == ""
+            ),
         })
 
     if weird:
@@ -518,6 +562,7 @@ def fetch_sheet_maps():
         print(f"WARNING: {len(weird)} row(s) have exactly one rating cell in a "
               f"headerless sheet; YN Rating may be misread: {preview}",
               file=sys.stderr)
+    index_maps_by_uid(out, "live sheet")
     return out
 
 
@@ -531,6 +576,8 @@ def load_history():
 
 def append_snapshot(maps):
     """Append current maps to vote_history.json (keeps last 180 snapshots)."""
+    if len(index_maps_by_uid(maps, "new snapshot")) != len(maps):
+        raise ValueError("Duplicate or missing UIDs; snapshot not written")
     history = {"snapshots": []}
     if HISTORY_PATH.exists():
         try:
@@ -540,7 +587,7 @@ def append_snapshot(maps):
             history = {"snapshots": []}
     snaps = history.get("snapshots", [])
     if snaps:
-        last = {m["uid"]: m for m in snaps[-1]["maps"]}
+        last = index_maps_by_uid(snaps[-1]["maps"], "latest history snapshot")
 
         def unchanged(m):
             prev = last.get(m["uid"])
@@ -811,11 +858,13 @@ def vote_change(m, prev_m):
 
 def change_columns(m, prev_by_uid):
     """Format (New 5★, 5★ Trend) cells using 5-Star votes only."""
-    if not prev_by_uid:
+    if not prev_by_uid or m.get("_incomplete_votes") or incomplete_star_state(m):
         return "—", "—"
     prev_m = prev_by_uid.get(m["uid"])
     if prev_m is None:
         return f"+{star_votes(m)}", "new"
+    if incomplete_star_state(prev_m):
+        return "—", "—"
     new_votes, delta, trend = vote_change(m, prev_m)
     if trend == "up":
         label = f"▲ {delta:+.2f}"
@@ -980,7 +1029,7 @@ def most_active(maps, prev_snap, n=10):
         recent = [m for m in maps if star_votes(m) >= MIN_VOTES]
         recent.sort(key=lambda x: -star_votes(x))
         return [(m, 0) for m in recent[:n]], "maps with most 5★ votes (no history yet)"
-    prev = {m["uid"]: m for m in prev_snap}
+    prev = index_maps_by_uid(prev_snap, "activity baseline", valid_only=True)
     movers = []
     for m in maps:
         p = prev.get(m["uid"])
@@ -1031,8 +1080,8 @@ def trend_movers(snapshots, min_votes=10):
     """
     if len(snapshots) < 2:
         return [], []
-    first = {m["uid"]: m for m in snapshots[0]["maps"]}
-    last = {m["uid"]: m for m in snapshots[-1]["maps"]}
+    first = index_maps_by_uid(snapshots[0]["maps"], "trend baseline", valid_only=True)
+    last = index_maps_by_uid(snapshots[-1]["maps"], "trend latest", valid_only=True)
     improved, declined = [], []
     for uid, lm in last.items():
         fm = first.get(uid)
@@ -1287,6 +1336,13 @@ def build_model(cadence, do_snapshot=True):
         if not maps:
             print("ERROR: cannot fetch sheet and no cache", file=sys.stderr)
             sys.exit(1)
+    unique = index_maps_by_uid(maps, "report input")
+    if len(unique) != len(maps) or any(
+            m.get("_incomplete_votes") or incomplete_star_state(m) for m in maps):
+        print("WARNING: ambiguous UIDs or incomplete 5-Star data; snapshots will not be written",
+              file=sys.stderr)
+        maps = list(unique.values())
+        do_snapshot = False
     period = period_info(cadence, dt) if cadence in ("season", "year") else None
     period_new = (maps_in_period(maps, period["start"], period["end"])
                   if period else [])
@@ -1386,7 +1442,7 @@ def build_model(cadence, do_snapshot=True):
         if bts is not None and bts > period["start"] + timedelta(hours=1):
             baseline_fallback = True
     prev_snap = baseline["maps"] if baseline else None
-    prev_by_uid = {m["uid"]: m for m in prev_snap} if prev_snap else {}
+    prev_by_uid = index_maps_by_uid(prev_snap, "report baseline") if prev_snap else {}
     model["change_baseline"] = baseline.get("timestamp", "?") if baseline else None
     model["baseline_fallback"] = baseline_fallback
     model["baseline_note"] = ""
