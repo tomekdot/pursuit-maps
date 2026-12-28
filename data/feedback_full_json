@@ -123,7 +123,7 @@
     "yn_rating": 2.2,
     "yn_votes": 30,
     "stars_avg": 3.6,
-    "stars_total": 527
+    "stars_total": 528
   },
   {
     "uid": "DiXCUUvMNIoDLPpqHaePyPnNAs7",
@@ -132,7 +132,7 @@
     "yn_rating": 4.0,
     "yn_votes": 107,
     "stars_avg": 3.8,
-    "stars_total": 523
+    "stars_total": 524
   },
   {
     "uid": "QtjBmldn9xj7cv4v4Djk4csmYP",
@@ -1445,8 +1445,8 @@
     "name": "Goal Hunt - Slug Hunt",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.5,
-    "stars_total": 31
+    "stars_avg": 3.4,
+    "stars_total": 32
   },
   {
     "uid": "IAx5XHPuvJGpETPnWtnMxT_S14h",
@@ -1509,7 +1509,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.8,
-    "stars_total": 35
+    "stars_total": 36
   },
   {
     "uid": "QL9dwAlhjV1pwqnmzcLGVfdSmjm",
@@ -1751,8 +1751,8 @@
     "name": "Pursuit - MapObjetive´s Party",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.3,
-    "stars_total": 15
+    "stars_avg": 3.4,
+    "stars_total": 16
   },
   {
     "uid": "glQAV8RtdlimHXIfx_WKppDKRu0",
@@ -2328,7 +2328,7 @@
     "yn_rating": 0.0,
     "yn_votes": 0,
     "stars_avg": 3.9,
-    "stars_total": 19
+    "stars_total": 20
   },
   {
     "uid": "Aq4MoFUG5Totm3ubFb3L4oaxWx6",
@@ -2624,8 +2624,8 @@
     "name": "PC-12-Palace of Power",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.6,
-    "stars_total": 8
+    "stars_avg": 3.9,
+    "stars_total": 10
   },
   {
     "uid": "RFn7Fkb9Dco0RgPLi0Qb3QLSo7f",
@@ -2773,7 +2773,7 @@
   },
   {
     "uid": "17_OW4TU0ns4J3TPP3AC40DGdW1",
-    "hash": "8258461fde",
+    "hash": "8f21bb77fe",
     "name": "PC-20 Bugslide Purgatory",
     "yn_rating": 0.0,
     "yn_votes": 0,
@@ -2804,8 +2804,8 @@
     "name": "GHC3 - #22 cool map name",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 0.0,
-    "stars_total": 0
+    "stars_avg": 4.0,
+    "stars_total": 3
   },
   {
     "uid": "qRbMZ7gx62KKVQ3xWkwrDm6gtaj",
@@ -2827,7 +2827,7 @@
   },
   {
     "uid": "IlV5c6hmATA_Hus75NDAPUYeRh",
-    "hash": "f371a5bfc1",
+    "hash": "a0480fc626",
     "name": "PC-24 The end of a Christmas Journey",
     "yn_rating": 0.0,
     "yn_votes": 0,
@@ -2835,12 +2835,21 @@
     "stars_total": 3
   },
   {
+    "uid": "CR0QKvU0bzMO1hNufRG7aHUPCZ7",
+    "hash": "d987a47a0e",
+    "name": "GHC3! #23 Confluence",
+    "yn_rating": 0.0,
+    "yn_votes": 0,
+    "stars_avg": 3.6,
+    "stars_total": 8
+  },
+  {
     "uid": "eaKxGN_O9NQ0Ai4pcysNC00V5X6",
     "hash": "24b7b06141",
     "name": "GHC3! #24 Bugslidin!",
     "yn_rating": 0.0,
     "yn_votes": 0,
-    "stars_avg": 3.0,
-    "stars_total": 4
+    "stars_avg": 2.7,
+    "stars_total": 6
   }
 ]
