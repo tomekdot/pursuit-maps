@@ -1,8 +1,8 @@
-# 🗳️ Vote Report — 2026-12-28 13:55 UTC
+# 🗳️ Vote Report — 2026-12-29 13:20 UTC
 
 [Interactive per-map charts](reports/vote_history.html)
 
-_Generated: 2026-12-28 13:55 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
+_Generated: 2026-12-29 13:20 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
 
 ## Snapshot
 
@@ -16,14 +16,14 @@ _Generated: 2026-12-28 13:55 UTC · Vote history: 2026-10-03 10:08 → 2026-12-2
 
 _Compared with `2026-12-27 11:36 UTC` (newest snapshot at or before 24 h ago)._
 
-- Maps compared: **315** · 5★ rating changes: **4** (2 up, 2 down)
-- New 5★ votes: **+13** · Maps not in 24 h baseline: **45**
+- Maps compared: **315** · 5★ rating changes: **9** (4 up, 5 down)
+- New 5★ votes: **+21** · Maps not in 24 h baseline: **45**
 
 ### Full history
 
-- 📈 Rising: **36** · 📉 Falling: **49** · ➖ Flat: **176**
+- 📈 Rising: **37** · 📉 Falling: **49** · ➖ Flat: **174**
 - 🆕 New / ⏳ Too few votes (< 5 votes or no baseline): **81**
-- ⚠️ Data anomalies: **19**
+- ⚠️ Data anomalies: **20**
 
 ## Charts
 
@@ -57,6 +57,7 @@ _These rows have inconsistent or impossible 5★ data. Check the sheet cells; ch
 - **Pursuit - The Crazy Rampage!** (domino54): 5★ avg changed +0.10 with only 1 new vote(s) — mathematically impossible
 - **Parkin by ziyx** (cime62): 5★ avg changed +0.10 with only 2 new vote(s) — mathematically impossible
 - **Goal Hunt - Islands!** (owen8900): 5★ avg changed +0.10 with only 1 new vote(s) — mathematically impossible
+- **Goal Hunt - Merwood Lagoon** (tipgamer): 5★ avg changed -0.10 with only 1 new vote(s) — mathematically impossible
 - **Goal Hunt - Lagoon A08!** (owen8900): 5★ rating 3.4/5 but 5★ vote count is 0; 5★ votes dropped by 54 (54 → 0)
 - **Big Room by ziyx** (cime62): 5★ avg changed -0.10 with only 1 new vote(s) — mathematically impossible; 5★ avg changed +0.10 with only 1 new vote(s) — mathematically impossible
 - **Exkalibur by ziyx** (cime62): 5★ avg changed -0.10 with only 2 new vote(s) — mathematically impossible
@@ -78,7 +79,7 @@ _These rows have inconsistent or impossible 5★ data. Check the sheet cells; ch
 
 _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; flat level is `▄`). `Start → Now` compares the first usable snapshot with the current sheet row. Corrupt zero-vote history points are skipped._
 
-### 📈 Rising (36)
+### 📈 Rising (37)
 
 | Map | Author | Trend | 5★ Sparkline | Start → Now | Δ 5★ | Votes (Start → Now) | New 5★ |
 |---|---|---|---|---|---|---|---|
@@ -102,6 +103,7 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | Goal Hunt Christmas #16 Night Rush | dogestar_tm | 📈 Rising | `▁▁▂███████████` | 3.9 → 4.0 | +0.10 | 24 → 26 | +2 |
 | Pursuit - Beer &Dane by Hazard Revised | — | 📈 Rising | `▁▁▁▁▅█████████` | 3.9 → 4.0 | +0.10 | 18 → 20 | +2 |
 | Pursuit - Mud Cake | --rudi-- | 📈 Rising | `▁▁▁▁▇█████████` | 3.4 → 3.5 | +0.10 | 38 → 40 | +2 |
+| Flaris by KiKi113 | kk113 | 📈 Rising | `▁▁▁▁▁▁▁▁▁▁▁▁▁█` | 3.8 → 3.9 | +0.10 | 24 → 25 | +1 |
 | MESA PROSPEKT | gamerhook053 | 📈 Rising | `▁▁▇███████████` | 3.3 → 3.4 | +0.10 | 18 → 19 | +1 |
 | Pursuit - Fustercluck! | owen8900 | 📈 Rising | `▁▁▆███████████` | 3.6 → 3.7 | +0.10 | 25 → 26 | +1 |
 | Pursuit - Manifest Destiny | lukin27 | 📈 Rising | `▁▁▁▁▁▂████████` | 3.6 → 3.7 | +0.10 | 19 → 20 | +1 |
@@ -173,7 +175,7 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | GHC2! #14 Unpredictable Slides | dogestar_tm | 📉 Falling | `███▅▁▁▁▁▁▁▁▁▁▁` | 3.8 → 3.7 | -0.10 | 22 → 22 | +0 |
 | Pursuit - Train Wipeout | dogestar_tm | 📉 Falling | `██████▁▁▁▁▁▁▁▁` | 3.3 → 3.2 | -0.10 | 70 → 70 | +0 |
 
-### ➖ Flat (176)
+### ➖ Flat (174)
 
 | Map | Author | Trend | 5★ Sparkline | Start → Now | Δ 5★ | Votes (Start → Now) | New 5★ |
 |---|---|---|---|---|---|---|---|
@@ -221,7 +223,6 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | Goal Hunt - Complex | domino54 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.7 → 3.7 | +0.00 | 154 → 154 | +0 |
 | Pursuit - Turn Around | adri69310 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.9 → 3.9 | +0.00 | 133 → 133 | +0 |
 | Goal Hunt - Fortness Canyon | tipgamer | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.8 → 3.8 | +0.00 | 127 → 129 | +2 |
-| Goal Hunt - Merwood Lagoon | tipgamer | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.9 → 3.9 | +0.00 | 123 → 129 | +6 |
 | Pursuit - N64 Skyscraper | ziberty | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.7 → 3.7 | +0.00 | 112 → 112 | +0 |
 | Pursuit - Crayzee Rampage | tomek_k. | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.6 → 3.6 | +0.00 | 105 → 106 | +1 |
 | Pursuit - Air Show | domino54 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.4 → 3.4 | +0.00 | 102 → 103 | +1 |
@@ -310,7 +311,6 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | Pursuit - Blow Your Mind | lukin27 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.6 → 3.6 | +0.00 | 25 → 26 | +1 |
 | Pursuit - Homelo | tomek_k. | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 4.1 → 4.1 | +0.00 | 26 → 26 | +0 |
 | Pursuit - Thundertown MK2 | domino54 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.8 → 3.8 | +0.00 | 25 → 26 | +1 |
-| Flaris by KiKi113 | kk113 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.8 → 3.8 | +0.00 | 24 → 25 | +1 |
 | Lobo by KiKi113 | kk113 | ➖ Flat | `████▂▁▁▁▇█████` | 4.0 → 4.0 | +0.00 | 23 → 25 | +2 |
 | Goal Hunt Christmas #5 I heard you like wood | dogestar_tm | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.3 → 3.3 | +0.00 | 24 → 24 | +0 |
 | Pursuit - Journey to Arnhemland | lukin27 | ➖ Flat | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.7 → 3.7 | +0.00 | 24 → 24 | +0 |
@@ -358,7 +358,7 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 
 | Map | Author | Trend | 5★ Sparkline | Start → Now | Δ 5★ | Votes (Start → Now) | New 5★ |
 |---|---|---|---|---|---|---|---|
-| GHC3! #6 DitchDerby | dogestar_tm | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 4.5 | — | 0 → 12 | +12 |
+| GHC3! #6 DitchDerby | dogestar_tm | 🆕 New | `█████████████▁` | — → 4.4 | — | 0 → 14 | +14 |
 | Pacman's Space Base by KiKi113 | kk113 | 🆕 New | `▁▃▃▃▃▆█▆▆▆▆▆▆▆` | — → 4.3 | — | 0 → 11 | +11 |
 | Arito by KiKi113 | kk113 | 🆕 New | `▁▂▂▃▅▅▅▅▅▅▅███` | — → 3.8 | — | 0 → 10 | +10 |
 | Island Car Power by KiKi113 | kk113 | 🆕 New | `▁█████████████` | — → 4.1 | — | 0 → 10 | +10 |
@@ -377,11 +377,13 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | PC-05-Train Sim World but it's Trackmania | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 4.2 | — | 0 → 6 | +6 |
 | PC-14 River Raider | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄` | — → 3.2 | — | 0 → 6 | +6 |
 | PC-15 Can you ever hide? | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄` | — → 4.2 | — | 0 → 6 | +6 |
+| PC-22 Sumo with Trains | sparkster | 🆕 New | `██▁` | — → 3.8 | — | 0 → 6 | +6 |
 | GHC3! #18 Claus Canyon | rodger80 | 🆕 New | `███▁▁▁▁` | — → 4.0 | — | 0 → 5 | +5 |
 | PC-17 Flips and Flops | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄` | — → 2.8 | — | 0 → 5 | +5 |
 | GHC3! #11 Bumpy Rooftops | dogestar_tm | ⏳ Too few votes | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.8 → 3.8 | +0.00 | 4 → 4 | +0 |
 | GHC3! #5 Winter Crater | dogestar_tm | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 3.8 | — | 0 → 4 | +4 |
 | PC-03-Peek-A-Boo | sparkster | 🆕 New | `▁▁▁▁▁▁▁▁▁▁▁▁▅█` | — → 4.3 | — | 0 → 4 | +4 |
+| PC-11-No idea what drove me into this | sparkster | ⏳ Too few votes | `▁▁▁▁▁▁▁▁▁▁▁▁▁█` | 2.0 → 2.3 | +0.30 | 2 → 4 | +2 |
 | PC-13-Happy Ba- I mean Happy Lagoon | sparkster | ⏳ Too few votes | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.5 → 3.5 | +0.00 | 4 → 4 | +0 |
 | PC-17 Flips and Flops | sparkster | 🆕 New | `▄▄▄▄▄▄` | — → 2.5 | — | 0 → 4 | +4 |
 | PC-18 Forest of Fame | sparkster | 🆕 New | `▄▄▄▄▄▄` | — → 2.8 | — | 0 → 4 | +4 |
@@ -389,12 +391,10 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | GHC3 - #22 cool map name | — | 🆕 New | `▄` | — → 4.0 | — | 0 → 3 | +3 |
 | PC-19 Blooming in shape | sparkster | 🆕 New | `▄▄▄▄▄▄` | — → 4.0 | — | 0 → 3 | +3 |
 | PC-21 Pursued in the City | sparkster | ⏳ Too few votes | `▄▄▄▄▄▄` | 4.3 → 4.3 | +0.00 | 3 → 3 | +0 |
-| PC-22 Sumo with Trains | sparkster | 🆕 New | `▄▄▄` | — → 4.0 | — | 0 → 3 | +3 |
 | PC-23 Sparkster's La- wait, I didn't ask for this | sparkster | 🆕 New | `▄▄▄` | — → 4.0 | — | 0 → 3 | +3 |
 | PC-24 The end of a Christmas Journey | sparkster | 🆕 New | `▄▄▄` | — → 3.7 | — | 0 → 3 | +3 |
 | Sort the Garbage by KiKi113 | — | 🆕 New | `█▁▁▁▁▁▁▁▁▁▁▁▁▁` | — → 4.3 | — | 0 → 3 | +3 |
 | GHC3! #8 Plate Runner | rodger80 | ⏳ Too few votes | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 4.5 → 4.5 | +0.00 | 2 → 2 | +0 |
-| PC-11-No idea what drove me into this | sparkster | ⏳ Too few votes | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 2.0 → 2.0 | +0.00 | 2 → 2 | +0 |
 | Flaris by KiKi113 | — | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 5.0 | — | 0 → 1 | +1 |
 | [Lati Goal Hunt] Fast Rotation | aurovee | 🆕 New | — | — → — | — | 0 → 0 | +0 |
 | [Lati Pursuit] Valley City 2 | aurovee | 🆕 New | — | — → — | — | 0 → 0 | +0 |
@@ -440,7 +440,7 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | Syphon by ziyx | cime62 | 🆕 New | — | — → — | — | 0 → 0 | +0 |
 | The Maze Runner  b y  z i y x | cime62 | 🆕 New | — | — → — | — | 0 → 0 | +0 |
 
-### ⚠️ Anomaly (19)
+### ⚠️ Anomaly (20)
 
 | Map | Author | Trend | 5★ Sparkline | Start → Now | Δ 5★ | Votes (Start → Now) | New 5★ |
 |---|---|---|---|---|---|---|---|
@@ -452,6 +452,7 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | Goal Hunt - HIGH (no not like that) | — | ⚠ Anomaly | `▁▁▁▁▅█▅▅▅▅▅▅▅▅` | 3.3 → 3.4 | +0.10 | 24 → 27 | +3 |
 | Goal Hunt - Islands! | owen8900 | ⚠ Anomaly | `▁▁▇█▁▁▁▁▁▁▁▁▁▁` | 3.5 → 3.5 | +0.00 | 53 → 55 | +2 |
 | Goal Hunt - Lagoon A08! | owen8900 | ⚠ Anomaly | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.4 → 3.4 | +0.00 | 54 → 0 | -54 |
+| Goal Hunt - Merwood Lagoon | tipgamer | ⚠ Anomaly | `█████████████▁` | 3.9 → 3.8 | -0.10 | 123 → 130 | +7 |
 | Goal Hunt Christmas #13 Snow Fields | dogestar_tm | ⚠ Anomaly | `▁█████████████` | 3.7 → 3.8 | +0.10 | 34 → 36 | +2 |
 | Parkin by ziyx | cime62 | ⚠ Anomaly | `▁▁▆███████████` | 3.7 → 3.8 | +0.10 | 154 → 159 | +5 |
 | Pursuit - Abandoned Playground | — | ⚠ Anomaly | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | 3.4 → 3.4 | +0.00 | 89 → 89 | +0 |
