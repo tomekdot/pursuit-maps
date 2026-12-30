@@ -1,8 +1,8 @@
-# 🗳️ Vote Report — 2026-12-29 13:20 UTC
+# 🗳️ Vote Report — 2026-12-30 12:32 UTC
 
 [Interactive per-map charts](reports/vote_history.html)
 
-_Generated: 2026-12-29 13:20 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
+_Generated: 2026-12-30 12:32 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
 
 ## Snapshot
 
