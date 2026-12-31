@@ -1,8 +1,8 @@
-# 🗳️ Vote Report — 2026-12-30 12:32 UTC
+# 🗳️ Vote Report — 2026-12-31 12:53 UTC
 
 [Interactive per-map charts](reports/vote_history.html)
 
-_Generated: 2026-12-30 12:32 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
+_Generated: 2026-12-31 12:53 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
 
 ## Snapshot
 
@@ -16,8 +16,8 @@ _Generated: 2026-12-30 12:32 UTC · Vote history: 2026-10-03 10:08 → 2026-12-2
 
 _Compared with `2026-12-27 11:36 UTC` (newest snapshot at or before 24 h ago)._
 
-- Maps compared: **315** · 5★ rating changes: **9** (4 up, 5 down)
-- New 5★ votes: **+21** · Maps not in 24 h baseline: **45**
+- Maps compared: **315** · 5★ rating changes: **11** (4 up, 7 down)
+- New 5★ votes: **+22** · Maps not in 24 h baseline: **45**
 
 ### Full history
 
@@ -128,8 +128,8 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | PursuitFUN - B15 Part II | — | 📉 Falling | `█████▆▃▃▂▁▁▁▁▁` | 4.2 → 3.4 | -0.80 | 6 → 11 | +5 |
 | GHC3! #24 Bugslidin! | krongtekk | 📉 Falling | `█▄▄▁` | 3.5 → 2.7 | -0.80 | 2 → 6 | +4 |
 | [GHC3!] #20 Underground | faithyfast | 📉 Falling | `█▁▁▁▁▁▁` | 4.5 → 3.7 | -0.80 | 4 → 6 | +2 |
+| GHC3! #16 Through the Hoops | tra.la.la.la | 📉 Falling | `█▂▂▂▂▂▂▂▂▂▂▁` | 4.4 → 3.7 | -0.70 | 7 → 10 | +3 |
 | PursuitFUN - B15 Part I | — | 📉 Falling | `███▄▃▃▃▃▁▁▁▁▁▁` | 4.3 → 3.6 | -0.70 | 3 → 9 | +6 |
-| GHC3! #16 Through the Hoops | tra.la.la.la | 📉 Falling | `█▁▁▁▁▁▁▁▁▁▁▁` | 4.4 → 3.8 | -0.60 | 7 → 10 | +3 |
 | PC-02-Checkers gone wrong | sparkster | 📉 Falling | `█▅▃▃▃▃▃▃▃▁▁▁▁▁` | 4.4 → 4.0 | -0.40 | 5 → 7 | +2 |
 | PC-01-What do you seek at journey's end | sparkster | 📉 Falling | `█▄▁▁▁▁▁▁▁▁▁▁▁▁` | 3.8 → 3.4 | -0.40 | 4 → 7 | +3 |
 | Pursuit - BLOCKY WORLD #1 | krongtekk | 📉 Falling | `███████▄▃▃▂▁▁▁` | 3.6 → 3.3 | -0.30 | 5 → 12 | +7 |
@@ -364,9 +364,9 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | Island Car Power by KiKi113 | kk113 | 🆕 New | `▁█████████████` | — → 4.1 | — | 0 → 10 | +10 |
 | PC-12-Palace of Power | sparkster | 🆕 New | `▁▁▁▁▁▁▁▁▁▁▁▁▁█` | — → 3.9 | — | 0 → 10 | +10 |
 | GHC3! #19 Snowy Town | dogestar_tm | 🆕 New | `█▁▁▁▁▁▁` | — → 3.4 | — | 0 → 9 | +9 |
+| GHC3! #10 SnowMAP | jmtracks | 🆕 New | `█████████████▁` | — → 2.1 | — | 0 → 8 | +8 |
 | GHC3! #23 Confluence | — | 🆕 New | `▄` | — → 3.6 | — | — → 8 | +8 |
 | PC-06-Wall of Wealth | sparkster | 🆕 New | `████████████▁▁` | — → 4.0 | — | 0 → 8 | +8 |
-| GHC3! #10 SnowMAP | jmtracks | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 2.3 | — | 0 → 7 | +7 |
 | GHC3! #12 2-Floored Chaos | thelevelcode | 🆕 New | `▁▁▁▁▁▁▁▁▁▁▁███` | — → 3.7 | — | 0 → 7 | +7 |
 | PC-08-Compare these two - right is the original from TMTurbo | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 3.0 | — | 0 → 7 | +7 |
 | PC-09-Touge Time | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 4.1 | — | 0 → 7 | +7 |
