@@ -1,8 +1,8 @@
-# 🗳️ Vote Report — 2026-12-31 12:53 UTC
+# 🗳️ Vote Report — 2027-01-01 13:25 UTC
 
 [Interactive per-map charts](reports/vote_history.html)
 
-_Generated: 2026-12-31 12:53 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
+_Generated: 2027-01-01 13:25 UTC · Vote history: 2026-10-03 10:08 → 2026-12-27 11:36 · 90 snapshots_
 
 ## Snapshot
 
@@ -16,8 +16,8 @@ _Generated: 2026-12-31 12:53 UTC · Vote history: 2026-10-03 10:08 → 2026-12-2
 
 _Compared with `2026-12-27 11:36 UTC` (newest snapshot at or before 24 h ago)._
 
-- Maps compared: **315** · 5★ rating changes: **11** (4 up, 7 down)
-- New 5★ votes: **+22** · Maps not in 24 h baseline: **45**
+- Maps compared: **315** · 5★ rating changes: **12** (4 up, 8 down)
+- New 5★ votes: **+24** · Maps not in 24 h baseline: **45**
 
 ### Full history
 
@@ -360,9 +360,9 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 |---|---|---|---|---|---|---|---|
 | GHC3! #6 DitchDerby | dogestar_tm | 🆕 New | `█████████████▁` | — → 4.4 | — | 0 → 14 | +14 |
 | Pacman's Space Base by KiKi113 | kk113 | 🆕 New | `▁▃▃▃▃▆█▆▆▆▆▆▆▆` | — → 4.3 | — | 0 → 11 | +11 |
+| PC-12-Palace of Power | sparkster | 🆕 New | `▁▁▁▁▁▁▁▁▁▁▁▁▁█` | — → 3.9 | — | 0 → 11 | +11 |
 | Arito by KiKi113 | kk113 | 🆕 New | `▁▂▂▃▅▅▅▅▅▅▅███` | — → 3.8 | — | 0 → 10 | +10 |
 | Island Car Power by KiKi113 | kk113 | 🆕 New | `▁█████████████` | — → 4.1 | — | 0 → 10 | +10 |
-| PC-12-Palace of Power | sparkster | 🆕 New | `▁▁▁▁▁▁▁▁▁▁▁▁▁█` | — → 3.9 | — | 0 → 10 | +10 |
 | GHC3! #19 Snowy Town | dogestar_tm | 🆕 New | `█▁▁▁▁▁▁` | — → 3.4 | — | 0 → 9 | +9 |
 | GHC3! #10 SnowMAP | jmtracks | 🆕 New | `█████████████▁` | — → 2.1 | — | 0 → 8 | +8 |
 | GHC3! #23 Confluence | — | 🆕 New | `▄` | — → 3.6 | — | — → 8 | +8 |
@@ -371,11 +371,11 @@ _Sparkline: 5★ average over available snapshots (`▁` low → `█` high; fla
 | PC-08-Compare these two - right is the original from TMTurbo | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 3.0 | — | 0 → 7 | +7 |
 | PC-09-Touge Time | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 4.1 | — | 0 → 7 | +7 |
 | PC-10-Want a slice of cake | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 3.4 | — | 0 → 7 | +7 |
+| PC-14 River Raider | sparkster | 🆕 New | `█████████▁` | — → 3.1 | — | 0 → 7 | +7 |
 | PC-16 Drivemare Fuel | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄` | — → 3.4 | — | 0 → 7 | +7 |
 | GHC3! #14 Magic Blue Gates | thelevelcode | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄` | — → 4.8 | — | 0 → 6 | +6 |
 | GHC3! #21 LETS GO GAMBLING | dogestar_tm | 🆕 New | `▄▄▄▄` | — → 1.5 | — | 0 → 6 | +6 |
 | PC-05-Train Sim World but it's Trackmania | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄▄▄▄▄` | — → 4.2 | — | 0 → 6 | +6 |
-| PC-14 River Raider | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄` | — → 3.2 | — | 0 → 6 | +6 |
 | PC-15 Can you ever hide? | sparkster | 🆕 New | `▄▄▄▄▄▄▄▄▄▄` | — → 4.2 | — | 0 → 6 | +6 |
 | PC-22 Sumo with Trains | sparkster | 🆕 New | `██▁` | — → 3.8 | — | 0 → 6 | +6 |
 | GHC3! #18 Claus Canyon | rodger80 | 🆕 New | `███▁▁▁▁` | — → 4.0 | — | 0 → 5 | +5 |
